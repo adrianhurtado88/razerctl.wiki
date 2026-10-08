@@ -1,0 +1,40 @@
+# Keyboard shortcuts
+
+**Availability:** this editor is included starting with v1.5 and in current `main`. The older v1.4 release lacks it; [upgrade or build current source](Installation).
+
+Assignments are Mac-wide shortcuts while RazerCtl runs. They apply across keyboards, including non-Razer keyboards. Rules persist locally in the app's UserDefaults; none are created by default. They are not Ornata firmware remappings, per-device profiles, or multi-step macros.
+
+## Create an assignment
+
+1. Open **Customise shortcuts…** under the keyboard, or **More → Keyboard Shortcuts…**. The More entry also works without a connected Ornata.
+2. Choose **Add assignment** or the plus button and give it a name.
+3. Under **When I press**, click **Record keys…** and press your trigger.
+4. Choose **Send a shortcut**, **Open an app**, or **Open a website** under **Do this**.
+5. Record the output keys, choose an installed `.app`, or enter a complete `https://` or `http://` URL.
+6. Leave **Enabled** on and choose **Save**.
+
+Use an F key (F1–F20 where available), or a combination containing Command, Control, or Option. Ordinary typing keys alone and Shift-only typing combinations are rejected. F1–F12 may need Fn depending on the Mac's keyboard settings. Esc without modifiers cancels recording.
+
+For example, assign F6 to open an installed app, or Control–Option–S to send another key combination. Use a trigger that macOS and your other applications do not already reserve.
+
+## Permissions and execution
+
+Sending a shortcut requires **System Settings → Privacy & Security → Accessibility → RazerCtl**. **Allow Accessibility…** in the editor opens the relevant setting. Opening an app or website does not require this additional permission.
+
+The output shortcut goes to the active application after physical modifiers are released. The runner waits up to three seconds. Switching the active app during that wait cancels the output; continuing to hold modifiers produces a release-keys error. Holding a trigger does not repeatedly fire its assignment.
+
+## Edit, disable, pause, or delete
+
+Select an assignment to edit it and save. Turn off **Enabled** and save to disable one rule; turn on **Pause shortcuts** to suspend all rules. Delete removes the selected assignment. Quitting RazerCtl unregisters its hotkeys.
+
+While keys are recorded, existing keyboard assignments are suspended. Pause, recording, edits, and shutdown cancel pending output. Disabled or paused rules remain saved and can be re-enabled.
+
+Duplicate enabled triggers are rejected. Sending a shortcut that matches any enabled keyboard assignment's trigger is also rejected to prevent direct and indirect loops. macOS-reserved shortcuts and registration conflicts show an error. If an edit cannot register, the old saved rule is retained and its registration is restored when possible.
+
+If the editor says saved shortcuts could not be read, the original stored data is retained and writes are blocked. Keep the data for diagnosis; do not clear all preferences as a first troubleshooting step.
+
+The keyboard shortcut implementation registers only chosen Carbon global hotkeys; it does not install a general keyboard event tap or record ordinary typing. Opening websites or apps still has the normal effects of those actions.
+
+[Home](Home) · [Mouse buttons](Mouse-Buttons) · [Updates and privacy](Updates-and-Privacy) · [Troubleshooting](Troubleshooting)
+
+Source: [KeyboardShortcuts.swift](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/KeyboardShortcuts.swift).

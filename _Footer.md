@@ -1,0 +1,3 @@
+[Wiki home](Home) · [Repository](https://github.com/adrianhurtado88/razerctl) · [Releases](https://github.com/adrianhurtado88/razerctl/releases) · [Issues](https://github.com/adrianhurtado88/razerctl/issues)
+
+Documentation checked against [main at 0bcd6ee](https://github.com/adrianhurtado88/razerctl/tree/0bcd6ee0fad3ada19701263cf244b19ac4647802) and the [v1.5 release](https://github.com/adrianhurtado88/razerctl/releases/tag/v1.5). The guides identify features added since v1.4 and the current release's platform constraints. [MIT license](https://github.com/adrianhurtado88/razerctl/blob/main/LICENSE).
