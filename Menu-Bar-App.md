@@ -6,9 +6,9 @@ RazerCtl is a native SwiftUI/AppKit menu-bar app. Click the keyboard-shaped icon
 
 Version 1.6 shows discovered Razer devices with model name, connection type, and appropriate controls or an error/unsupported message. Known artwork is used when available; other models get generic symbols. No detected devices produces an empty state.
 
-Discovery runs at launch, on panel open, through **Detect**, and when the three-second inventory check sees a change. It reads firmware and settings without applying defaults. Failed scans retain the previous inventory, disable its controls, and show a retry message. Overlapping scans are coalesced.
+Discovery runs at launch, on panel open, through **Detect**, and when the three-second inventory check sees a change. It reads firmware and settings without applying defaults. A failed or undecodable USB device-list result retains the previous combined inventory with controls disabled. A Bluetooth-wide failure has a separate message and can remove native Bluetooth rows while USB remains usable. Overlapping scans are coalesced.
 
-Each supported USB control path or native Bluetooth UUID has a separate state store. Commands target that exact device, including when two identical models are connected. Local color/effect choices remain independent across scans. All device operations share a serial background queue. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
+Each supported USB control path or native Bluetooth UUID has a separate state store. Commands target that exact device, including when two identical models are connected. Local color/effect choices remain independent and survive rescans while the same device ID remains present. If its entry disappears and later returns, its local choices reset. All device operations share a serial background queue. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 ## Lighting
 
@@ -29,6 +29,8 @@ Expand **Mouse performance** when at least one supported setting was read succes
 | Polling rate | USB profiles: 125, 500, or 1000 Hz when a valid rate was read |
 | Free-spin scroll | USB Basilisk V3 only, after a valid scroll-mode read; off selects tactile mode |
 
+For USB mice, the app displays the X-axis DPI and stage values only. Choosing a preset or applying a custom DPI value writes equal X/Y values, including when the previous setting was asymmetric. Use CLI `info`/`status` to inspect both axes and `dpi <x> <y>` when you want distinct values.
+
 Unreadable settings do not become fabricated slider values or enabled controls. Use **Detect** to retry. The GUI changes current DPI; USB CLI `stages` configures the full stage list and active index, and CLI `dpi` also supports separate X/Y values. Bluetooth DPI behavior and read-back requirements are covered in [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 ## Assignments and keyboard privacy
@@ -37,7 +39,7 @@ Unreadable settings do not become fabricated slider values or enabled controls. 
 
 Needs-attention messages point to editor errors. Key recording suspends the relevant keyboard and mouse assignments to prevent accidental actions. See [Keyboard shortcuts](Keyboard-Shortcuts) and [Mouse buttons](Mouse-Buttons).
 
-Under supported keyboards, **Secure Keyboard Entry** requests temporary privacy with a ten-minute countdown. Every keyboard section observes the same app-wide request. It continues when the panel closes and is released on sleep, user switching, or quit. The status can remain active because another app owns secure input. See [Keyboard privacy](Keyboard-Privacy) for limitations and recovery.
+Under supported keyboards, **Secure Keyboard Entry** requests temporary privacy with a ten-minute countdown. Every keyboard section observes the same app-wide request. It continues when the panel closes. RazerCtl attempts release at the deadline and on sleep, user switching, or quit; a macOS disable failure leaves an error and ownership retained for retry. The status can remain active because another app owns secure input. See [Keyboard privacy](Keyboard-Privacy) for limitations and recovery.
 
 ## More menu and updates
 
