@@ -10,11 +10,14 @@
 | Unknown model, empty inventory, unavailable control collection | Different model/transport/interface or failed scan | [Separate detection from control](#missing-unknown-or-unreachable-devices) |
 | Bluetooth device absent or profile/zone error | Pairing/access/name mismatch, unsupported bank, unequal brightness | [Check Bluetooth state](#bluetooth-device-does-not-appear-or-a-command-fails) |
 | A lighting/performance control is absent | Model excludes it or a read failed | [Check capability and read-back](#some-controls-are-absent-or-an-effect-is-refused) |
+| Brightness, color, or effect differs from the display | Raw values, per-zone state, or session-only selections | [Compare lighting state](#brightness-or-displayed-lighting-differs-from-the-device) |
 | Assignment/capture does nothing | Disabled/paused rules, recording, Accessibility, secure input, or an unexposed button | [Check the editor](#assignments-do-not-run-or-recording-is-interrupted) |
 | A script succeeds but a device did not change | Partial results, skipped devices, or missing read-back | [Interpret command results](#a-script-succeeds-but-a-device-did-not-change) |
 | Update rejected or backup remains | Identity/integrity/directory problem or successor did not confirm | [Inspect update recovery](#update-failures-and-backups) |
 
 Start with read-only detection and the displayed error. Use the targeted fixes below before resetting preferences or replacing an installation.
+
+Also: [Gather diagnostics](#gather-diagnostics) · [Build or bundle problems](#build-or-bundle-problems) · [Report an issue](#report-an-issue)
 
 ## The app cannot run on this Mac
 
