@@ -4,7 +4,7 @@
 
 The app scans at launch and checks HID inventory every three seconds. An inventory change triggers firmware and setting reads on the serial device queue. **Detect**, reopening the panel, and completion of a setting command use the same scan path. Overlapping requests are coalesced. Detection does not write lighting, DPI, or other settings.
 
-An unsuccessful scan retains the previous inventory, disables its controls, and shows an error so you can retry. A successful read enables only the relevant supported controls. Brightness, DPI, stages, polling, and wheel controls require valid reads; lighting effects follow the model catalog because their current state cannot be queried.
+An unsuccessful scan retains the previous inventory, disables its controls, and shows an error so you can retry. A successful read enables only the relevant supported controls. Brightness, DPI, stages, polling, and wheel controls require valid reads. USB lighting effects follow the model catalog because the active effect cannot be queried. Native Bluetooth has separate brightness/color read requirements, including the V3 Pro restrictions below; USB effect availability does not describe Bluetooth capability gating.
 
 ## Detected versus configurable
 
