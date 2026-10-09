@@ -2,6 +2,8 @@
 
 Follow [Installation](Installation) first. This guide describes v1.6; its downloadable app requires Apple Silicon and macOS 27 or later.
 
+If you only want local keyboard shortcuts or mouse-button assignments, you can go straight to [Add an assignment](#add-an-assignment-or-use-temporary-privacy). Those editors work without a supported Razer hardware profile; installing this GUI still requires a compatible Mac/build.
+
 ## Discover and control a device
 
 1. Connect a [catalogued USB device](Supported-Devices) by cable or its supported USB receiver. For a supported Bluetooth mouse, pair and connect it in macOS Bluetooth settings first.
@@ -17,7 +19,11 @@ Inventory checks run every three seconds; setting reads run when inventory chang
 
 ## Optional: use the USB CLI
 
-The Rust CLI controls **USB**, including supported USB receivers. It does not provide the app's native Bluetooth controls. Set its path for your installation:
+The Rust CLI controls **USB**, including supported USB receivers. It does not provide the app's native Bluetooth controls. Before these examples, choose **More → Quit RazerCtl** and avoid other device controllers so separate processes do not compete for USB communication. Run CLI commands one at a time; relaunch the GUI afterward when you want its panel and local assignments.
+
+Direct CLI execution uses the launching terminal's permission context; the GUI's grant does not establish Terminal permission. See [permission setup](Installation#grant-permissions-for-the-features-you-use), especially for keyboard controls.
+
+Set the CLI path for your installation:
 
 ```sh
 CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
@@ -46,9 +52,9 @@ BASILISK_ID='paste-your-USB-Basilisk-V3-id-here'
 "$CLI" status --id "$BASILISK_ID"
 ```
 
-The second block is for a **USB Basilisk V3 (`1532:0099`)**. Successful read-back should include `dpi=1600` and `dpi_y=1600`. If those keys are missing, retry Detect and inspect the error rather than treating an exit code of 0 as proof. Polling, wheel, and zone examples are in [CLI reference](CLI-Reference) and [Lighting](Lighting).
+The second block is for a **USB Basilisk V3 (`1532:0099`)**. Successful read-back should include `dpi=1600` and `dpi_y=1600`. If those keys are missing, rerun the CLI's `detect` command and inspect the result rather than treating an exit code of 0 as proof. Polling, wheel, and zone examples are in [CLI reference](CLI-Reference) and [Lighting](Lighting).
 
-Without `--id`, ordinary commands can affect several devices. `--dev mouse` or `--dev keyboard` selects a kind, not one unit. For longer CLI sessions, quit the GUI and avoid other controllers so independent USB processes do not compete. Relaunch the app afterward for assignments. See [CLI reference](CLI-Reference) before expanding these examples into a script.
+Without `--id`, ordinary commands can affect several devices. `--dev mouse` or `--dev keyboard` selects a kind, not one unit. See [CLI reference](CLI-Reference) before expanding these examples into a script.
 
 ## Add an assignment or use temporary privacy
 
@@ -57,5 +63,11 @@ Open **More → Keyboard Shortcuts…**, add an assignment, record F6 or another
 Open **More → Mouse Buttons…**, allow Accessibility, add an assignment, record a side button, choose an action, and save. See [Mouse buttons](Mouse-Buttons). These rules apply across Mac input devices while RazerCtl runs.
 
 Under a supported keyboard, **Secure Keyboard Entry** requests temporary keyboard privacy for up to ten minutes. Read [Keyboard privacy](Keyboard-Privacy) before using it: the receiving app can still read and save input, and secure input can interfere with shortcuts and other input tools.
+
+## Stop or undo a change
+
+- **Lighting or DPI:** note the readable starting value before changing it, then explicitly set the value you want to return to. For effects/colors, note the physical appearance because USB cannot report the current effect. Do not assume quitting or disconnecting restores previous hardware settings.
+- **Assignments:** disable one rule, use its editor's pause toggle, or choose **More → Quit RazerCtl**. Quitting stops both local assignment systems; saved rules remain for the next launch. See [Keyboard shortcuts](Keyboard-Shortcuts#edit-disable-pause-or-delete) and [Mouse buttons](Mouse-Buttons#pause-and-recovery).
+- **Temporary keyboard privacy:** turn off its switch or choose **More → Turn Off Temporary Privacy**. RazerCtl releases only its own request, so another app can keep the system-wide status active. See [Keyboard privacy](Keyboard-Privacy#understand-the-status).
 
 [Home](Home) · [Menu-bar app](Menu-Bar-App) · [Troubleshooting](Troubleshooting)
