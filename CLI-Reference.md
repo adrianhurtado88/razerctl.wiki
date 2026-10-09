@@ -1,5 +1,7 @@
 # CLI reference
 
+Jump to: [Read commands](#read-and-diagnose) · [Target one device](#options-and-exact-targeting) · [DPI and polling](#mouse-performance) · [Lighting](#lighting-and-brightness) · [JSON scripts](#json-discovery-for-scripts) · [Exit status](#exit-status-and-partial-results) · [Status keys](#legacy-status-output)
+
 The Rust CLI is built as `target/release/razerctl` and bundled as `Contents/MacOS/razerctl-core`. Installing the app does not add a shell command to `PATH`. Tables use `razerctl` as the logical name; copyable shell blocks use a quoted path variable. Set it once in the current terminal:
 
 ```sh
@@ -204,7 +206,7 @@ Setter success lines are assembled in memory and printed only after the whole co
 
 Metadata looks like `keyboard=<model name> keyboard_fw=<major.minor>`. Split ordinary lines at the first `=`, and split the name line at ` keyboard_fw=` or ` mouse_fw=`; names contain spaces. JSON discovery separates name and firmware into individual map keys.
 
-Failed or invalid setting queries omit their keys. No profiles can produce empty output with exit 0. Open errors appear in status stdout and stderr. With several same-kind devices, legacy keys repeat without an ID field; use `status --id` or `detect` JSON for unambiguous scripting. `info` can display differing stage axes as `XxY`; status's stage list contains X only.
+Failed or invalid setting queries omit their keys. With no matching profiles, the command can produce empty output with exit 0. Open errors appear in status stdout and stderr. With several same-kind devices, legacy keys repeat without an ID field; use `status --id` or `detect` JSON for unambiguous scripting. `info` can display differing stage axes as `XxY`; status's stage list contains X only.
 
 The GUI serializes its calls; separate CLI processes have no cross-process lock. For a longer scripting session, quit the GUI and avoid other controllers, run commands sequentially, then relaunch it when you want local assignments active again.
 
