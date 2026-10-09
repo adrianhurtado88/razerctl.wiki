@@ -24,7 +24,7 @@ Expand **Mouse performance** when at least one supported setting was read succes
 
 | Control | Availability and behavior |
 | --- | --- |
-| DPI preset | Uses device-reported stage values, or 400/800/1600/3200/6400 when the stage list is absent; appears only when current DPI was read successfully and selects a DPI value |
+| DPI preset | Uses device-reported stage values when available. Otherwise offers 400/800/1600/3200/6400 as suggested values, not a recovered onboard stage list. Appears only when current DPI was read successfully and selects a DPI value |
 | Custom DPI | Enforces 100–26000 for USB Basilisk V3, 100–30000 for USB Viper V2 Pro/DeathAdder V3 Pro, or the Bluetooth profile's documented range; choose Apply or press Return |
 | Polling rate | USB profiles: 125, 500, or 1000 Hz when a valid rate was read |
 | Free-spin scroll | USB Basilisk V3 only, after a valid scroll-mode read; off selects tactile mode |
