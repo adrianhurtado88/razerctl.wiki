@@ -71,7 +71,7 @@ DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
 "$CLI" info --id "$DEVICE_ID"
 ```
 
-Replace the placeholder. Reconnect, retry permissions, or try a direct USB connection if a hub changes interface visibility. Multiple devices are targeted independently; a missing ID is not redirected to another unit. A failed overall scan keeps the previous inventory visible with controls disabled. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
+Replace the placeholder. Reconnect, retry permissions, or try a direct USB connection if a hub changes interface visibility. Multiple devices are targeted independently; a missing ID is not redirected to another unit. A failed or undecodable USB device-list result keeps the previous combined inventory visible with controls disabled. A Bluetooth-wide failure can instead remove native Bluetooth rows while USB remains usable. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 ## Bluetooth device does not appear or a command fails
 
@@ -101,7 +101,7 @@ Effects initially show **Choose**, and later selections/colors remain per-device
 
 ## Assignments do not run or recording is interrupted
 
-Check **Enabled**, the pause toggle, active count, and editor errors. Use an F key or a trigger with Command, Control, or Option. Choose a trigger not reserved by macOS/another app. Outputs cannot match enabled keyboard triggers.
+Check **Enabled**, the pause toggle, active count, and editor errors. Both editors preserve their pause setting across relaunches, so reopening the app will not unpause assignments; turn the relevant toggle off explicitly. Use an F key or a trigger with Command, Control, or Option. Choose a trigger not reserved by macOS/another app. Outputs cannot match enabled keyboard triggers.
 
 Sending shortcuts needs Accessibility. Release physical modifiers within three seconds and keep the target app active. Saved apps must still exist; websites need a full HTTP(S) URL. If temporary Secure Keyboard Entry disrupts input tools, turn it off and retry; see [Keyboard privacy](Keyboard-Privacy).
 
@@ -161,6 +161,10 @@ Use **Check for Updates…** to force a request and check network access. The in
 On a synchronous replacement/process-start error, v1.6 attempts rollback. If restoration fails, preserve the `RazerCtl.previous-<UUID>.app` path reported by the error. The updater does not monitor crashes after process creation; a successor that fails before confirmation can leave a backup without automatic restoration.
 
 For manual recovery, quit RazerCtl copies, preserve both the failed candidate and backup, then use Finder to restore the known-good backup to the intended installed `RazerCtl.app` path or reinstall the intended release. Confirm launch and basic controls before deleting backups. Successful successor confirmation normally removes the transaction backup; a leftover backup alone is not proof the installed app is healthy or damaged.
+
+The message **“the release zip has no RazerCtl.app”** is broader than its wording: v1.6 also uses it when extraction or quarantine-removal commands exit nonzero, or candidate version metadata is missing. It does not by itself prove the app bundle was absent. Keep the existing app/backup and use the [manual installation procedure](Installation#install-the-v16-release) if a fresh download still fails; do not bypass signature checks.
+
+Successor backup cleanup is best-effort. A deletion failure can leave the backup even after an update confirmation, and the marker is cleared without a cleanup retry. Check the installed app's launch/version/basic controls before deciding whether an old backup is still needed.
 
 An older v1.5 updater upgrading to v1.6 uses its older `RazerCtl.old.app` path and lacks the new general rollback. Inspect both bundles and restore the saved copy if needed. See [Updates and privacy](Updates-and-Privacy) for the version distinction.
 
