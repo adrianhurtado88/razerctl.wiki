@@ -1,5 +1,7 @@
 # Development and contributing
 
+Jump to: [Build and test](#build-and-test-the-release-source) · [Choose checks](#choose-checks-for-a-change) · [Add a device](#adding-a-device-or-contributing) · [Release precautions](#release-maintenance) · [Edit this wiki](#maintaining-this-wiki)
+
 ## Source layout
 
 | Path | Responsibility |
