@@ -2,47 +2,49 @@
 
 RazerCtl is a native SwiftUI/AppKit menu-bar app. Click the keyboard-shaped icon to show or hide the panel. The bundle uses `LSUIElement`, so a missing Dock icon is expected.
 
-## Device sections
+## Device sections and discovery
 
-The panel shows a section for each supported device that communicates successfully, or an error section for a detected device that cannot be reached. With no supported devices, it shows an empty state. Version 1.5 and current `main` include product photos for exact known model names and generic symbols when artwork is unavailable; the older v1.4 tag predates these photos.
+Version 1.6 shows discovered Razer devices with model name, connection type, and appropriate controls or an error/unsupported message. Known artwork is used when available; other models get generic symbols. No detected devices produces an empty state.
 
-Each communicating device has:
+Discovery runs at launch, on panel open, through **Detect**, and when the three-second inventory check sees a change. It reads firmware and settings without applying defaults. Failed scans retain the previous inventory, disable its controls, and show a retry message. Overlapping scans are coalesced.
 
-- A **Lighting** menu restricted to its known effects.
-- A color picker when **Static** is selected.
-- A **Brightness** slider from 0 to 100%.
+Each supported USB control path or native Bluetooth UUID has a separate state store. Commands target that exact device, including when two identical models are connected. Local color/effect choices remain independent across scans. All device operations share a serial background queue. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-Pointer dragging updates the slider display continuously and commits one device command on release. Keyboard and accessibility adjustments commit immediately. Color changes are debounced for 0.25 seconds, and all core commands run sequentially on a background queue.
+## Lighting
 
-The GUI initializes effect selections locally as Spectrum; it cannot query the device's active lighting effect or color. Opening the panel does not itself apply that initial selection. Brightness is seeded from real read-back on the first successful status response; later external changes are not continuously synchronized into the sliders. The raw mouse brightness read comes from the scroll-wheel LED.
+A Lighting menu offers the effects in the device's profile. It initially says **Choose** because the current effect cannot be queried. Choosing **Static** reveals a color picker. A 0–100% Brightness slider is shown only after a valid brightness read.
+
+Pointer dragging updates the display and sends one command on release. Keyboard and accessibility adjustments commit immediately. Static-color changes are debounced for 0.25 seconds; pending changes are cancelled when the selected effect changes or that device disappears. Successful detection reads update brightness, including after external changes followed by Detect.
+
+USB Basilisk V3's **Rainbow** is a static preset across 11 side-strip zones; **Spectrum** animates. Bluetooth profiles currently offer Static color. Viper V2 Pro and DeathAdder V3 Pro USB profiles have no lighting controls. See [Lighting](Lighting).
 
 ## Mouse performance
 
-Expand **Mouse performance** to reveal:
+Expand **Mouse performance** when at least one supported setting was read successfully:
 
-| Control | Behavior |
+| Control | Availability and behavior |
 | --- | --- |
-| DPI preset | Uses the device-reported stage values, with 400/800/1600/3200/6400 as a UI fallback; choosing a value sends a DPI command |
-| Custom DPI | Use the documented Basilisk range of 100–26000 and choose Apply or press Return; the GUI accepts integers from 1, but values below 100 are outside that documented hardware range |
-| Polling rate | 125, 500, or 1000 Hz |
-| Free-spin scroll | On selects free-spin; off selects tactile mode |
+| DPI preset | Uses device-reported stage values, or 400/800/1600/3200/6400 when the stage list is absent; appears only when current DPI was read successfully and selects a DPI value |
+| Custom DPI | Enforces 100–26000 for USB Basilisk V3, 100–30000 for USB Viper V2 Pro/DeathAdder V3 Pro, or the Bluetooth profile's documented range; choose Apply or press Return |
+| Polling rate | USB profiles: 125, 500, or 1000 Hz when a valid rate was read |
+| Free-spin scroll | USB Basilisk V3 only, after a valid scroll-mode read; off selects tactile mode |
 
-The GUI changes current DPI, not the full onboard stage list. Use CLI `stages` to configure that list or its active index. The CLI also supports separate X and Y DPI values.
+Unreadable settings do not become fabricated slider values or enabled controls. Use **Detect** to retry. The GUI changes current DPI; USB CLI `stages` configures the full stage list and active index, and CLI `dpi` also supports separate X/Y values. Bluetooth DPI behavior and read-back requirements are covered in [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-## Assignments
+## Assignments and keyboard privacy
 
-**Customise shortcuts…** under the keyboard and **Customise buttons…** under the mouse open their respective editors. The same editors can be opened from **More**, including when the corresponding Razer device is absent. These features are included starting with v1.5 and in current `main`; they are absent from the older v1.4 release.
+**Customise shortcuts…** and **Customise buttons…** open the local assignment editors. **More → Keyboard Shortcuts…** and **Mouse Buttons…** work even without a connected Razer device. They were introduced in v1.5 and remain available in v1.6.
 
-The panel shows a needs-attention message when an assignment or mouse monitor reports a problem. Open its editor to inspect the error.
+Needs-attention messages point to editor errors. Key recording suspends the relevant keyboard and mouse assignments to prevent accidental actions. See [Keyboard shortcuts](Keyboard-Shortcuts) and [Mouse buttons](Mouse-Buttons).
+
+Under supported keyboards, **Secure Keyboard Entry** requests temporary privacy with a ten-minute countdown. Every keyboard section observes the same app-wide request. It continues when the panel closes and is released on sleep, user switching, or quit. The status can remain active because another app owns secure input. See [Keyboard privacy](Keyboard-Privacy) for limitations and recovery.
 
 ## More menu and updates
 
-The **More** button offers **Check for Updates…**, **About RazerCtl**, and **Quit RazerCtl**. Version 1.5 and current `main` also offer **Keyboard Shortcuts…** and **Mouse Buttons…**.
+**More** contains **Keyboard Shortcuts…**, **Mouse Buttons…**, **Check for Updates…**, **About RazerCtl**, and **Quit RazerCtl**. While temporary privacy is active it also offers **Turn Off Temporary Privacy**.
 
-The footer displays the embedded version, a manual update-check result, an available release with an **Update** button, or an update error. An update relaunches the app and shows a completion banner. Read [Updates and privacy](Updates-and-Privacy) for timing, network use, and signing limitations.
+The footer displays the embedded version, update-check result, available release and **Update** button, or an update error. The v1.6 updater validates the downloaded app and retains a rollback backup until the successor confirms its launch. See [Updates and privacy](Updates-and-Privacy).
 
-Status refresh occurs at launch, on opening the panel, and after a GUI device command. There is no continuous device-status polling or hot-plug listener. Close and reopen the panel after plugging in a device or using another controller.
+[Home](Home) · [Lighting](Lighting) · [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) · [Keyboard privacy](Keyboard-Privacy)
 
-[Home](Home) · [Lighting](Lighting) · [Keyboard shortcuts](Keyboard-Shortcuts) · [Mouse buttons](Mouse-Buttons)
-
-Source: [menu-bar/main.swift](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/main.swift).
+Source: [menu-bar/main.swift](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/main.swift).

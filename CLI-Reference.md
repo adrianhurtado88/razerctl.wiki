@@ -1,109 +1,151 @@
 # CLI reference
 
-The Rust CLI is built as `target/release/razerctl` and bundled in the app as `Contents/MacOS/razerctl-core`. The app does not install a shell command into `PATH`. Follow [Installation](Installation) to locate it. Commands below use `razerctl` as its logical name; substitute your binary path or `"$CLI"`.
+The Rust CLI is built as `target/release/razerctl` and bundled as `Contents/MacOS/razerctl-core`. The app does not install a shell command into `PATH`. Commands below use `razerctl` as the logical name; this optional session alias makes them runnable for an Applications installation:
 
-Run the binary **with no arguments** to print usage. There is no implemented `--help`, `--version`, or JSON-output option. Success returns exit code 0; errors return a nonzero code and print to stderr.
+```sh
+alias razerctl='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
+razerctl
+```
+
+Adjust the path for your installation, or use `./target/release/razerctl` in a source checkout. **No arguments** prints usage before HID initialization. There is no implemented `--help`, `--version`, or general `--json` flag. `detect` and `inventory` specifically return JSON. Success returns 0; errors return a nonzero code and print to stderr.
+
+The CLI controls USB, including supported USB receivers. Native Bluetooth controls belong to the menu-bar app; see [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 ## Read and diagnose
 
 | Command | Actual behavior |
 | --- | --- |
-| `razerctl list` | Lists both known profiles with USB ID, control-interface number, and connected/not-connected state. Detection alone does not prove control access. |
-| `razerctl info` | Opens supported devices and prints names and firmware; for the mouse, prints available DPI, stages, polling rate, and scroll mode. It does not print brightness. Fails if no handles open. |
-| `razerctl status` | Prints available machine-readable settings and device-open errors. Can exit successfully with empty or partial output. |
-| `razerctl probe` | Firmware-query transport diagnostics restricted to the two whitelisted control collections; does not set device settings. |
-| `razerctl brightread` | Diagnostic omitted from usage: tries extended and standard brightness reads across all/scroll/logo/backlight LED IDs. Unsupported responses are expected; does not set brightness. |
+| `razerctl list` | Lists all 14 catalogued USB variants with ID, interface, and connected/not-connected state; also lists unknown Razer HID products. Presence does not prove control access. |
+| `razerctl inventory` | Returns the Razer HID inventory as JSON without opening devices or reading settings. Known capabilities reflect the profile, not successful reads. |
+| `razerctl detect` | Returns JSON inventory, capabilities, current readable settings, and errors; queries only known exact USB control paths. |
+| `razerctl info` | Opens supported devices and prints names/firmware plus available mouse performance settings. Does not print brightness; fails if no handles open. |
+| `razerctl status` | Prints available `key=value` settings and device-open errors. Can succeed with empty or partial output. |
+| `razerctl probe` | Firmware-query diagnostics on catalogued exact USB control collections; does not set settings. |
+| `razerctl brightread` | Hidden diagnostic: tries extended/standard brightness queries across LED IDs. Unsupported replies are expected; does not set brightness. |
 
-`RAZERCTL_DEBUG` enables response-byte tracing on stderr when the environment variable is present, regardless of its value:
-
-```sh
-CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
-RAZERCTL_DEBUG=1 "$CLI" status
-```
-
-## Mouse performance
-
-| Command | Arguments and limits |
-| --- | --- |
-| `razerctl dpi <x> [<y>]` | Unsigned integer DPI; omitted Y equals X. The Basilisk profile rejects values above 26000. The parser does not enforce a positive minimum; use the documented hardware range of 100–26000. |
-| `razerctl stages <v1,v2,...> [active]` | 2–5 comma-separated unsigned integers, each sent as equal X/Y DPI. Active stage is **1-based**, defaults to 1, and must be within the list. The CLI does not enforce the profile's DPI maximum for this command. |
-| `razerctl poll <125\|500\|1000>` | Polling rate in Hz; all other rates are rejected. |
-| `razerctl scroll <tactile\|free>` | Scroll-wheel mode; `free` means free-spin. |
+`RAZERCTL_DEBUG` enables response-byte tracing on stderr whenever the variable is present, even if its value is `0`:
 
 ```sh
-razerctl dpi 1600
-razerctl dpi 1600 1200
-razerctl stages 400,800,1600,3200,6400 3
-razerctl poll 1000
-razerctl scroll tactile
+RAZERCTL_DEBUG=1 razerctl status
 ```
 
-These commands require an opened mouse handle. They do not provide a way to address a specific serial number or USB path. `scroll` also accepts `freespin`/`free-spin` and `notched`/`ratchet` aliases.
-
-## Lighting and brightness
-
-| Command | Behavior |
-| --- | --- |
-| `razerctl effect <name> [args]` | Applies a lighting effect to matching devices; use `--dev` for device-specific effects. |
-| `razerctl brightness <0-100>` | Percentage converted to `round(percent / 100 × 255)` before writing. |
-| `razerctl zones <c1,c2,...>` | Writes static side-strip colors on the mouse, starting at zone 0, then activates custom-frame mode. Up to 11 six-digit hex colors. Usage advertises 2–11, although the implementation also accepts one color. |
-| `razerctl rainbow [n]` | Generates a **static** rainbow across 2–11 mouse zones; default is 11. |
-
-Colors accept `RRGGBB`, `0xRRGGBB`, or `#RRGGBB`, with either hex letter case. Quote a `#` color in a shell so it is not treated as a comment. Do not insert spaces around colors inside a comma-separated `zones` argument.
-
-| Effect | Ornata V3 X | Basilisk V3 | Arguments |
-| --- | --- | --- | --- |
-| `spectrum` | Yes | Yes | None; animated color cycle |
-| `static` | Yes | Yes | One color |
-| `none` | Yes | Yes | None; lighting off |
-| `wave` | No | Yes | Optional `left` (default) or `right`; sent as protocol direction 1 or 2 respectively |
-| `breath` | Yes | No | None; random breathing colors |
-| `breath-single` | Yes | No | One color |
-
-Effect aliases: `off` → `none`, `effect rainbow` → **animated Spectrum**, `breathe` → `breath`, and `breath1` → `breath-single`. The standalone `rainbow` command has different behavior from `effect rainbow`.
-
-```sh
-razerctl effect wave right --dev mouse
-razerctl effect breath-single 00FF88 --dev keyboard
-razerctl effect static FF00AA --dev mouse --led logo
-razerctl brightness 42 --dev mouse --led scroll
-razerctl zones FF0000,00FF00,0000FF
-razerctl rainbow 11
-```
-
-## Options and targeting
+## Options and exact targeting
 
 Flags can appear before or after positional arguments.
 
 | Option | Scope |
 | --- | --- |
-| `--dev keyboard` or `--dev mouse` | Filters **effect and brightness only**. Accepted aliases: `--device`, and `kbd` for keyboard. |
-| `--led all`, `--led scroll`, or `--led logo` | Mouse LED target for **effect and brightness only**; defaults to all. `wheel` aliases scroll; `backlight` is also parsed, but is not a documented mouse target. The keyboard always uses its backlight LED. |
+| `--id <id>` | Selects one exact USB control path for ordinary commands. Copy a supported entry's opaque `id` from `detect`; a missing path fails instead of choosing another device. |
+| `--dev keyboard` or `--dev mouse` | Filters the device kind opened for ordinary commands, including `info`, `status`, and settings. May select several units. Aliases: `--device`, `kbd`. |
+| `--led all`, `--led scroll`, `--led logo` | Mouse LED target for `effect` and `brightness`; defaults to all. `wheel` aliases scroll. `backlight` is parsed, but is not a documented mouse target. Keyboard writes always use backlight. |
 
-The parser accepts these flags for other commands but those command implementations do not use them. In particular, `status --dev mouse` still reports all opened devices, and `probe --dev mouse` still probes both known profiles. `zones` and `rainbow` inherently target the mouse and ignore `--led`.
+`list`, `inventory`, `detect`, and `probe` take their early enumeration path and **ignore `--id` and `--dev` filters**. Other commands apply both selectors when supplied. `zones` and `rainbow` ignore `--led`.
 
-Without `--dev`, effect and brightness apply sequentially to all opened supported profiles. An unsupported effect can stop the command after an earlier device was already changed. Always target Wave to the mouse and Breath to the keyboard.
+```sh
+razerctl detect
+DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
+razerctl info --id "$DEVICE_ID"
+razerctl status --id "$DEVICE_ID"
+razerctl status --dev mouse
+```
 
-## Status output for scripts
+Replace the placeholder before running selected-device examples. IDs are opaque control-path identifiers, not persistent serial-number promises; rediscover after reconnects.
 
-Available keys are:
+Without a selector, ordinary commands can open multiple devices. Mouse performance/custom-frame commands ignore keyboards, but an explicit keyboard target does not become a successful mouse command. Model capabilities and DPI bounds are validated across opened targets before setting writes. Hardware failures during later exchanges can still leave earlier devices changed; commands are not a multi-device transaction. Use `--id` when several mice or keyboards are connected.
+
+## Mouse performance
+
+| Command | Arguments and limits |
+| --- | --- |
+| `razerctl dpi <x> [<y>]` | Integer DPI, omitted Y equals X. Both axes must be 100–26000 for Basilisk V3 or 100–30000 for Viper V2 Pro/DeathAdder V3 Pro USB profiles. |
+| `razerctl stages <v1,v2,...> [active]` | 2–5 comma-separated integer values, each sent as equal X/Y DPI. Every value must satisfy the target's DPI range. Active is **1-based**, defaults to 1, and must be within the list. |
+| `razerctl poll <125\|500\|1000>` | USB mouse polling in Hz. Higher modes are not implemented. |
+| `razerctl scroll <tactile\|free>` | USB Basilisk V3 wheel mode. Aliases: `freespin`/`free-spin` and `notched`/`ratchet`. |
+
+Set `DEVICE_ID` to a supported USB mouse; `scroll` requires Basilisk V3:
+
+```sh
+razerctl dpi 1600 --id "$DEVICE_ID"
+razerctl dpi 1600 1200 --id "$DEVICE_ID"
+razerctl stages 400,800,1600,3200,6400 3 --id "$DEVICE_ID"
+razerctl poll 1000 --id "$DEVICE_ID"
+razerctl scroll tactile --id "$DEVICE_ID"
+```
+
+The active-stage write/read conventions were corrected in v1.6: the active value is one-based; each stage record's identifier is zero-based. Invalid axis/stage read-backs are omitted from settings rather than used as UI defaults.
+
+## Lighting and brightness
+
+| Command | Behavior |
+| --- | --- |
+| `razerctl effect <name> [args]` | Applies a profile-supported effect. Non-lighting mice reject it. |
+| `razerctl brightness <0-100>` | Percentage converted to `round(percent / 100 × 255)`. Non-lighting mice reject it. |
+| `razerctl zones <c1,c2,...>` | USB Basilisk V3: static side-strip colors starting at zone 0, then custom-frame activation. Usage advertises 2–11 colors; implementation accepts 1–11. |
+| `razerctl rainbow [n]` | USB Basilisk V3: **static** rainbow over 2–11 side-strip zones, default 11. |
+
+| Effect | USB profiles | Arguments |
+| --- | --- | --- |
+| `spectrum` | Lighting keyboards and Basilisk V3 | Animated color cycle |
+| `static` | Lighting keyboards and Basilisk V3 | One six-digit hex color |
+| `none` | Lighting keyboards and Basilisk V3 | Off |
+| `wave` | Ornata V3/V3 TKL, Huntsman V2/V2 TKL, Basilisk V3 | Optional `left` (default) or `right`; model-specific protocol mapping |
+| `breath` | Lighting keyboards | Random colors |
+| `breath-single` | Lighting keyboards | One color |
+
+Ornata V3 X does not offer Wave. Viper V2 Pro and DeathAdder V3 Pro profiles offer no lighting. Additional profiles remain physically unverified; see [Supported devices](Supported-Devices).
+
+Aliases: `off` → `none`, `effect rainbow` → **animated Spectrum**, `breathe` → `breath`, `breath1` → `breath-single`. Standalone `rainbow` is a different command.
+
+Colors accept `RRGGBB`, `0xRRGGBB`, or `#RRGGBB`, with either letter case. Quote a `#` color in the shell and do not add spaces around comma-separated zone colors. Set `DEVICE_ID` to a lighting keyboard for this example:
+
+```sh
+razerctl effect breath-single 00FF88 --id "$DEVICE_ID"
+```
+
+Then set it to a USB Basilisk V3 for:
+
+```sh
+razerctl effect wave right --id "$DEVICE_ID"
+razerctl effect static FF00AA --id "$DEVICE_ID" --led logo
+razerctl brightness 42 --id "$DEVICE_ID" --led scroll
+razerctl zones FF0000,00FF00,0000FF --id "$DEVICE_ID"
+razerctl rainbow 11 --id "$DEVICE_ID"
+```
+
+## JSON discovery for scripts
+
+`detect` and `inventory` return an object with a `devices` array. Each entry contains:
+
+| Fields | Meaning |
+| --- | --- |
+| `id`, `name`, `kind`, `usb_id`, `transport` | Exact selector/metadata; transport is `usb`, `bluetooth`, or `unknown` |
+| `supported` | USB catalog recognition; not proof all settings were read |
+| `capabilities` | `effects`, `brightness`, `dpi_min`, `dpi_max`, `dpi_stages`, `poll_rates`, `scroll`, `zones` |
+| `settings` | String-to-string setting map from successful queries; empty in `inventory` |
+| `error` | Error string or `null` |
+
+For `detect`, successfully opened profiles have read-dependent capabilities trimmed: failed brightness/DPI/stage/poll/scroll reads remove those controls. Effects remain catalog-based. An open failure may leave nominal profile metadata with an error; always inspect `error` and `settings`. Unknown models have empty/default capabilities and are not queried. An unavailable known control collection has an error and no usable capabilities.
+
+The CLI's Bluetooth HID rows are inventory metadata, not the GUI's native Bluetooth controller state. Treat unknown or unsupported entries as detection information only.
+
+## Legacy status output
 
 | Keys | Meaning |
 | --- | --- |
-| `keyboard`, `keyboard_fw`; `mouse`, `mouse_fw` | Name and firmware; each name and its firmware share a single line |
-| `kbd_brightness`, `mouse_brightness` | Raw **0–255** values, not percentages. Mouse read-back is the scroll-wheel LED's brightness. |
-| `dpi`, `dpi_y` | Current mouse X and Y DPI |
-| `stages`, `active_stage` | Comma-separated X DPI values and 1-based active stage |
-| `poll` | Hz |
-| `scroll` | `free` or `tactile` |
-| `keyboard_error`, `mouse_error` | A known device was detected but could not open/communicate |
+| `keyboard`, `keyboard_fw`; `mouse`, `mouse_fw` | Name and firmware; each pair shares a line |
+| `kbd_brightness`, `mouse_brightness` | Raw **0–255**, not percentages; Basilisk V3 mouse read is wheel brightness |
+| `dpi`, `dpi_y` | Current X/Y mouse DPI |
+| `stages`, `active_stage` | Comma-separated X values and 1-based active stage |
+| `poll` | Recognized rate in Hz |
+| `scroll` | `free` or `tactile` when a supported valid mode was read |
+| `keyboard_error`, `mouse_error` | Detected profile could not open/communicate |
 
-The metadata line format is `keyboard=<model name> keyboard_fw=<major.minor>` (and similarly for mouse). Do not split every line on spaces: model names contain spaces. Parse ordinary setting lines at their first `=`, and split the name line at ` keyboard_fw=` or ` mouse_fw=`. The GUI's `Store.parseStatus` implements this distinction.
+Metadata looks like `keyboard=<model name> keyboard_fw=<major.minor>`. Split ordinary lines at the first `=`, and split the name line at ` keyboard_fw=` or ` mouse_fw=`; names contain spaces. JSON discovery separates name and firmware into individual map keys.
 
-Failed individual setting queries omit their keys. No connected profiles can yield empty output with exit code 0. Device-open failures appear in `status` stdout and are also printed to stderr. Treat missing keys or error keys as meaningful; a successful process exit does not establish complete device health.
+Failed or invalid setting queries omit their keys. No profiles can produce empty output with exit 0. Open errors appear in status stdout and stderr. With several same-kind devices, legacy keys repeat without an ID field; use `status --id` or `detect` JSON for unambiguous scripting. `info` can display differing stage axes as `XxY`; status's stage list contains X only.
 
-The GUI serializes its own core calls, but standalone CLI processes have no cross-process lock. Run device commands sequentially and avoid concurrent controllers.
+The GUI serializes its calls; separate CLI processes have no cross-process lock. Run commands sequentially and avoid competing controllers.
 
-[Home](Home) · [Lighting](Lighting) · [Troubleshooting](Troubleshooting)
+[Home](Home) · [Lighting](Lighting) · [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) · [Troubleshooting](Troubleshooting)
 
-Sources: [command implementation](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/src/main.rs), [protocol encoding](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/src/protocol.rs), and [GUI status parser](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/main.swift).
+Sources: [CLI implementation](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/main.rs), [discovery schema](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/discovery.rs), and [profiles](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/devices.rs).

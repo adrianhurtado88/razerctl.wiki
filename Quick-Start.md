@@ -1,47 +1,65 @@
 # Quick start
 
-First follow [Installation](Installation), including its release/platform constraints. The shortcut and mouse editors require v1.5 or a current `main` build; upgrade if you are using the older v1.4 download.
+Follow [Installation](Installation) first. This guide describes v1.6; its downloadable app requires Apple Silicon and macOS 27 or later.
 
-## Control your devices
+## Discover and control a device
 
-1. Connect an Ornata V3 X, a Basilisk V3, or both by USB.
-2. Open RazerCtl and click its keyboard-shaped menu-bar icon. It runs as a menu-bar app without a Dock icon.
-3. If the keyboard shows a permission problem, enable RazerCtl in **Privacy & Security → Input Monitoring**, then relaunch and reopen the panel.
-4. Choose **Static** in a device's Lighting menu, then select a color. Move its Brightness slider; a pointer drag sends the final value when released.
-5. Under the mouse, expand **Mouse performance** to change DPI, polling rate, or **Free-spin scroll**.
+1. Connect a [catalogued USB device](Supported-Devices) by cable or its supported USB receiver. For a supported Bluetooth mouse, pair and connect it in macOS Bluetooth settings first.
+2. Open RazerCtl and click its keyboard-shaped menu-bar icon. It runs without a Dock icon.
+3. Allow **Input Monitoring** for keyboard hardware controls or **Bluetooth** for the native Bluetooth backend when needed. USB mouse hardware controls do not require the keyboard's Input Monitoring grant.
+4. Click **Detect** if the device or its settings have not appeared. Each device section shows its connection type and available controls; an unsupported-model message means discovery succeeded but configuration is unavailable.
+5. For a lighting-capable device, select **Static**, choose a color, and adjust **Brightness** if its read-back succeeded. Pointer dragging commits the slider value on release.
+6. Expand **Mouse performance** for available DPI and other controls. USB Basilisk V3 offers 125/500/1000 Hz polling and free-spin/tactile scrolling. The initial Bluetooth paths offer DPI, brightness, and Static color.
 
-The keyboard supports Spectrum, Breath, Static, and Off. The mouse supports Spectrum, Wave, Rainbow, Static, and Off. Mouse **Rainbow** is a static rainbow across 11 side-strip zones; **Spectrum** is animated. See [Lighting](Lighting).
+Inventory checks run every three seconds; setting reads run when inventory changes, at launch, on panel open, on Detect, and after app commands. Detection does not change settings. For an external setting change, click Detect to read it again. Effects initially show **Choose**, because the current effect cannot be queried; selecting an effect applies it. Brightness updates from successful real reads.
 
-The panel reads status at launch, when opened, and after its device commands. If you reconnect a device or change it elsewhere, close and reopen the panel. Effect names and colors are local UI state rather than firmware read-back, and the brightness sliders are initially seeded from the device.
+[Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) explains unknown models, multiple identical devices, and Bluetooth limitations. New profiles still need physical verification.
 
 ## Try the CLI
 
-These examples use the installed app's core. Set `CLI` to your actual installation path:
+The Rust CLI controls **USB**, including supported USB receivers. It does not provide the app's native Bluetooth controls. Set its path for your installation:
 
 ```sh
 CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
 "$CLI" list
+"$CLI" inventory
+"$CLI" detect
 "$CLI" info
 "$CLI" status
 ```
 
-To change settings:
+Choose a supported USB entry's `id` from the `detect` JSON. Copy it exactly; the placeholder below must be replaced with your own value:
 
 ```sh
-"$CLI" effect static 00FF88 --dev keyboard
-"$CLI" brightness 40 --dev keyboard
-"$CLI" dpi 1600
-"$CLI" poll 1000
-"$CLI" scroll free
-"$CLI" rainbow 11
+DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
+"$CLI" info --id "$DEVICE_ID"
+"$CLI" status --id "$DEVICE_ID"
 ```
 
-Only run the examples for connected devices. Use `--dev keyboard` or `--dev mouse` with **effect** and **brightness**, especially for effects supported by only one model. It does not filter the other commands. See [CLI reference](CLI-Reference) for exact behavior and errors.
+For a connected Ornata V3 X, set `DEVICE_ID` to that keyboard's ID before running:
 
-## Add an assignment
+```sh
+"$CLI" effect static 00FF88 --id "$DEVICE_ID"
+"$CLI" brightness 40 --id "$DEVICE_ID"
+```
 
-For a keyboard assignment, open **More → Keyboard Shortcuts…**, choose **Add assignment**, record a trigger such as F6, select **Open an app**, choose an installed application, and save. See [Keyboard shortcuts](Keyboard-Shortcuts).
+For a USB Basilisk V3, change `DEVICE_ID` to that mouse's ID first:
 
-For a mouse assignment, open **More → Mouse Buttons…**, allow Accessibility, add an assignment, record a side button, choose an action, and save. See [Mouse buttons](Mouse-Buttons). These assignments operate across Mac input devices while RazerCtl is running; they are not onboard mappings.
+```sh
+"$CLI" dpi 1600 --id "$DEVICE_ID"
+"$CLI" poll 1000 --id "$DEVICE_ID"
+"$CLI" scroll free --id "$DEVICE_ID"
+"$CLI" rainbow 11 --id "$DEVICE_ID"
+```
+
+Without `--id`, ordinary commands can affect several devices. `--dev mouse` or `--dev keyboard` restricts the opened device kind, but does not select one unit. Mouse-only hardware features vary by model. See [CLI reference](CLI-Reference) before applying a command across devices.
+
+## Add an assignment or use temporary privacy
+
+Open **More → Keyboard Shortcuts…**, add an assignment, record F6 or another valid trigger, choose **Open an app**, select an installed application, and save. See [Keyboard shortcuts](Keyboard-Shortcuts).
+
+Open **More → Mouse Buttons…**, allow Accessibility, add an assignment, record a side button, choose an action, and save. See [Mouse buttons](Mouse-Buttons). These rules apply across Mac input devices while RazerCtl runs.
+
+Under a supported keyboard, **Secure Keyboard Entry** requests temporary keyboard privacy for up to ten minutes. Read [Keyboard privacy](Keyboard-Privacy) before using it: the receiving app can still read and save input, and secure input can interfere with shortcuts and other input tools.
 
 [Home](Home) · [Menu-bar app](Menu-Bar-App) · [Troubleshooting](Troubleshooting)

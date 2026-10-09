@@ -2,43 +2,57 @@
 
 ## Release checks
 
-RazerCtl checks `https://api.github.com/repos/adrianhurtado88/razerctl/releases/latest` at launch and when the panel is opened. Automatic checks are throttled to one per ten minutes using a timestamp in UserDefaults; they are not a timer that runs every ten minutes in the background. **Check for Updates…** forces a check immediately.
+RazerCtl checks `https://api.github.com/repos/adrianhurtado88/razerctl/releases/latest` at launch and on panel open. Automatic checks are throttled to one per ten minutes using UserDefaults; this is not a periodic ten-minute background timer. **Check for Updates…** forces a check immediately.
 
-The app compares numeric version components, selects the first ZIP asset from a newer release, and offers **Update** in the footer. A failed manual check shows a network message; an automatic failure can remain silent. Device control itself works through local USB and does not require a GitHub account or an internet connection.
+The app compares numeric version components, chooses the first ZIP asset from a newer release, and offers **Update**. Failed manual checks show a network message; automatic failures can remain silent. Device control works locally without a GitHub account or internet connection.
 
-Version 1.5 includes assignment editors and product photos that the older v1.4 tag lacks. A v1.4 installation can now detect v1.5 through **Check for Updates…**. Check the release’s platform requirements before installing it.
+The current published release is v1.6. Check CPU/OS requirements before upgrading: its downloadable GUI is arm64 and targets macOS 27. The updater does not perform a general compatibility check for the destination Mac.
 
-## What the updater does
+## The v1.6 updater
 
-After you choose **Update**, it downloads the ZIP, extracts into a temporary directory, checks for `RazerCtl.app/Contents/MacOS/RazerCtl`, and compares the downloaded app's signing-team metadata with the running app's. It renames the current bundle to `RazerCtl.old.app`, moves the new bundle into place, removes quarantine, launches the replacement, and exits. The next app instance removes the old bundle and update temporary directories and shows an update confirmation.
+After **Update**, the app downloads and extracts into a fresh temporary directory, then validates the staged `RazerCtl.app` before touching the installed copy:
 
-The comparison uses `codesign -dv --verbose=4` and its `TeamIdentifier` field. **The update path does not run `codesign --verify` or a notarization check on the downloaded bundle.** The build script separately verifies the bundle it builds. This distinction matters when describing what “signature-verified” means in the README.
+1. Read its expected app version and require both `RazerCtl` and `razerctl-core` to be executable.
+2. Use macOS Security APIs to validate the current app and obtain its designated code-signing requirement.
+3. Validate the candidate against that same requirement using strict validation of resources, nested code, and all architectures.
+4. Remove quarantine from the staged candidate before starting replacement.
 
-Updates need network access and write access to the app's containing directory. A stable signing identity is intended to preserve macOS privacy grants; grants may still need attention after an ad-hoc rebuild, identity change, or installation move. The updater does not establish that a newer release's CPU/OS requirements match your Mac. Check [Supported devices and platforms](Supported-Devices) and the release notes before updating.
+This verifies signed contents and identity; it replaces the older updater's signing-team metadata comparison. It does **not** perform a notarization check. Invalid seals, altered nested controllers/resources, or a mismatched signing identity are rejected by the isolated regression suite.
 
-## Permissions
+The transaction then moves the old bundle to a unique neighboring `RazerCtl.previous-<UUID>.app`, installs the candidate, records a pending update marker, and launches the new app. A move or launch failure restores the old bundle. If recovery itself fails, the error reports the preserved backup path for manual recovery.
+
+The successor checks that the pending marker matches its own installed path and version, and that the backup is a valid neighboring UUID-named path, before deleting the backup and marker. A successful handoff displays an update confirmation. Temporary extraction directories are cleaned up by the installing process.
+
+These protections run **when the updater itself is v1.6**. A v1.5 app upgrading to v1.6 still uses its older implementation during that upgrade: team-metadata comparison, `RazerCtl.old.app` backup, and no general transactional rollback. A manual installation with a saved backup is available through [Installation](Installation).
+
+Updates need network and write access to the installation directory. Stable signing is intended to preserve privacy grants; an identity change, ad-hoc rebuild, or installation move can still require grants again. See [Troubleshooting](Troubleshooting).
+
+## Permissions and input scope
 
 | Permission | Used for |
 | --- | --- |
-| Input Monitoring | Opening the keyboard control collection from RazerCtl |
-| Accessibility | Posting an output shortcut and intercepting assigned mouse-button clicks |
+| Input Monitoring | Supported USB keyboard hardware controls |
+| Bluetooth | Native discovery and supported Bluetooth mouse controls |
+| Accessibility | Posting output shortcuts and intercepting assigned mouse-button clicks |
 
-Keyboard hotkeys are registered through Carbon for selected combinations; the shortcut editor does not install a general keyboard event tap. The mouse monitor subscribes only to extra-button down, up, and drag events, and is active when enabled assignments, capture, or draining consumed clicks need it. It does not subscribe to left/right clicks, keyboard events, pointer motion, or scrolling.
+Keyboard rules register selected Carbon hotkeys, not a general keyboard event tap. The mouse monitor receives extra-button down/up/drag events while needed for enabled assignments, capture, or draining consumed clicks. It does not subscribe to left/right clicks, keyboard events, pointer motion, or scrolling.
 
-## Local data and network behavior
+Version 1.6's temporary Secure Keyboard Entry request is app-wide and lasts up to ten minutes. It is released on sleep, user switching, or quit and is not persisted. System-wide secure input can remain active because another app owns a request. It can disrupt global input tools and does not prevent the receiving app from storing typing. See [Keyboard privacy](Keyboard-Privacy).
 
-The app stores assignment rules and pause flags in UserDefaults under bundle identifier `local.razerctl.widget`:
+## Local data and logging
+
+Rules and pause flags are stored in UserDefaults under `local.razerctl.widget`:
 
 - `keyboardShortcutRules.v1`, `keyboardShortcutsPaused`
 - `mouseButtonRules.v1`, `mouseButtonsPaused`
-- Update timestamps and a post-update confirmation marker
+- Update timestamps and `pendingSelfUpdate.v1` transaction/confirmation data
 
-Rules contain their names, chosen key/button combinations, action types, and app paths or website destinations. They are local and not synchronized by razerctl. No rules or permission requests are installed by default. Unreadable saved rule data is kept instead of overwritten.
+Rules contain names, selected keys/buttons, action types, installed-app paths, and website destinations. They remain local; razerctl does not synchronize them. No assignment rules are created by default, and unreadable saved rule data is retained instead of overwritten.
 
-Every core invocation's arguments, output, and exit code are appended to `/tmp/razerctl-widget.log`. This is device-command logging rather than a record of ordinary typing or assigned button actions. The log has no rotation implemented in current source. Review logs and exported preferences before sharing them, particularly if they include local app paths or assignment destinations.
+USB core calls other than the frequent `inventory` check are logged with arguments, output, and exit code in `/tmp/razerctl-widget.log`. Logging is for device commands, not ordinary typing or assigned button actions. The file has no implemented rotation. Discovery JSON can contain opaque control-path IDs or device serial metadata, so review diagnostic logs and preferences before sharing them. Do not assume this file is a complete native Bluetooth packet trace.
 
-The app contacts GitHub for release metadata and downloads when updating. Website assignments open HTTP(S) addresses in the normal browser, and app assignments launch the selected installed app. The code does not implement a cloud account, assignment-sync service, or telemetry subsystem.
+The app contacts GitHub for release metadata/downloads. Website rules open HTTP(S) addresses in the normal browser; app rules launch the selected installed app. The source does not implement a cloud account, assignment synchronization, or telemetry service.
 
-[Home](Home) · [Installation](Installation) · [Troubleshooting](Troubleshooting)
+[Home](Home) · [Installation](Installation) · [Keyboard privacy](Keyboard-Privacy) · [Troubleshooting](Troubleshooting)
 
-Sources: [update implementation](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/main.swift), [keyboard storage](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/KeyboardShortcuts.swift), and [mouse storage](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/MouseButtons.swift).
+Sources: [update UI and staging](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/main.swift), [signature validation and transaction](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/AppUpdate.swift), [keyboard storage](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/KeyboardShortcuts.swift), and [mouse storage](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/MouseButtons.swift).

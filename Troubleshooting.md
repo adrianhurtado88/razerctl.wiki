@@ -2,65 +2,78 @@
 
 ## The app cannot run on this Mac
 
-The v1.5 download contains arm64 binaries and its GUI targets macOS 27.0. Its plist's 12.0 declaration does not make that executable compatible with earlier macOS or Intel Macs. See [Supported devices and platforms](Supported-Devices) and consider a source build with an appropriate local toolchain. Such configurations still need verification.
+The v1.6 download is arm64, and its GUI targets macOS 27.0. The plist's older 12.0 declaration does not make the executable compatible with Intel or earlier macOS. See [Supported devices and platforms](Supported-Devices); source builds on those configurations remain unverified.
 
-The app is not notarized. The project's release installation procedure removes quarantine from the downloaded project bundle only; see [Installation](Installation). Do not disable Gatekeeper globally.
+The app is not notarized. [Installation](Installation) documents the project's targeted quarantine-removal procedure for its downloaded bundle. Do not disable Gatekeeper globally.
 
-## Keyboard controls do nothing or say “not permitted”
+## Keyboard controls say “not permitted”
 
-Enable **RazerCtl** in **System Settings → Privacy & Security → Input Monitoring**, quit, and relaunch it. The GUI needs this grant to open the Ornata's control collection. If an ad-hoc rebuild has invalidated the grant, use the project's targeted reset procedure:
+Enable **RazerCtl** in **System Settings → Privacy & Security → Input Monitoring**, quit, and relaunch. If an ad-hoc rebuild invalidated the grant, use the project's targeted reset:
 
 ```sh
 tccutil reset ListenEvent local.razerctl.widget
 ```
 
-This resets RazerCtl's Input Monitoring grant. Relaunch and re-enable it afterward. Prefer a stable signing identity for future builds. When invoking the core directly from a terminal, permissions belong to that execution context; the GUI grant may not cover it. Running with `sudo` is not the documented permission fix.
+Then relaunch and re-enable that permission. Prefer stable signing for future builds. Direct CLI execution uses the terminal's permission context; the GUI grant may not cover it. `sudo` is not the documented fix.
 
-## No device appears, or it is detected but unreachable
+## Missing, unknown, or unreachable devices
 
-Set the core path for your installation, then compare detection with communication:
+Click **Detect**. The app scans automatically, but an explicit retry rereads settings and surfaces errors. Compare inventory with actual communication:
 
 ```sh
 CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
 "$CLI" list
-"$CLI" status
-"$CLI" info
+"$CLI" inventory
+"$CLI" detect
 ```
 
-`list` checks USB presence for only the two known product IDs. `status` and `info` must open the exact control collection and obtain firmware. A device can be detected while control access fails. Inspect `keyboard_error`/`mouse_error`, check permissions, confirm the exact model, reconnect it, and reopen the panel. Try a direct USB connection if a hub obscures the expected interface; support across hubs is not established.
+`inventory` lists HID metadata without device reads. `detect` queries known exact USB control paths and reports capabilities, settings, and errors. Inspect the exact product ID and connection type, not only the model name. Unknown products are visible but have no configuration controls. A catalogued PID can still have an unavailable control collection or permission failure.
 
-The panel refreshes on launch, open, and after its commands, not continuously. Closing and reopening it is the normal refresh after hot-plugging. No matching device or a partial status can produce successful but empty/incomplete CLI output.
-
-## An effect is refused
-
-Wave works on the Basilisk, and Breath works on the Ornata. Target them explicitly:
+For a supported USB entry, copy its ID to isolate communication:
 
 ```sh
-razerctl effect wave --dev mouse
-razerctl effect breath --dev keyboard
+DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
+"$CLI" status --id "$DEVICE_ID"
+"$CLI" info --id "$DEVICE_ID"
 ```
 
-`--dev` filters only `effect` and `brightness`. A command without it can apply sequentially to both devices and stop on a refusal. Per-key Ornata colors and breathing on the Basilisk are outside known hardware support. Mouse Rainbow is static; Spectrum is animated. See [Lighting](Lighting).
+Replace the placeholder. Reconnect, retry permissions, or try a direct USB connection if a hub changes interface visibility. Multiple devices are targeted independently; a missing ID is not redirected to another unit. A failed overall scan keeps the previous inventory visible with controls disabled. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-## Brightness or displayed lighting does not match
+## Bluetooth device does not appear or a command fails
 
-`status` brightness is a raw byte (0–255), while CLI writes and GUI sliders use percentages. The mouse read is the wheel LED; it does not prove that all LEDs have equal brightness after per-LED CLI changes. GUI sliders are seeded once from status, and effect/color selections are local state without firmware read-back. Relaunch to reseed brightness and use [CLI reference](CLI-Reference) for exact output semantics.
+Pair/connect the mouse in macOS Bluetooth settings, enable the adapter, wake the mouse, allow **Privacy & Security → Bluetooth → RazerCtl**, then click Detect. The native backend retrieves system-connected devices exposing the vendor service; it does not pair or scan nearby unpaired devices.
 
-## Shortcut or mouse editors are missing
+Only Basilisk V3 X HyperSpeed and Basilisk V3 Pro have initial native profiles. Known exact name aliases are part of identification, so renaming can leave a device unsupported. The Rust CLI cannot configure Bluetooth devices. Unknown Bluetooth HID entries do not establish native support.
 
-They are included starting with v1.5. The older v1.4 release predates them; choose **Check for Updates…** to upgrade, or build current source as described in [Installation](Installation).
+Basilisk V3 Pro requires the default live/projection bank (`1`) and equal brightness across its three zones for the shared slider. Other banks or unequal values can disable relevant controls with an error. Bluetooth exchanges need notifications, complete matching responses, acknowledgements, and confirmed read-back. After a mismatch or timeout, reconnect/wake and choose Detect to see the current setting. Both profiles still need physical verification.
 
-## An assignment does not run
+## Some controls are absent or an effect is refused
 
-In the relevant editor, check **Enabled**, the pause toggle, active count, and displayed errors. Use an F key or a keyboard trigger containing Command, Control, or Option. Choose a different trigger if macOS or another app reserves it; output shortcuts cannot match enabled keyboard assignment triggers.
+Controls depend on model capabilities and valid reads. Viper V2 Pro/DeathAdder V3 Pro USB profiles expose DPI/stages/polling, without lighting or motorized-wheel controls. Ornata V3 X lacks Wave; newer catalogued keyboard families include it. Bluetooth profiles offer DPI/brightness/Static, without polling or wheel modes.
 
-Sending shortcuts needs Accessibility. Release physical modifier keys within three seconds and keep the target app active. Opening an app requires the saved `.app` still to exist; websites require a full HTTP(S) URL.
+A failed setting read removes its control rather than fabricating a default. Click Detect to retry; inspect JSON `settings` and `error`. For USB commands across devices, use an exact ID so an unrelated non-lighting model does not cause validation failure. See [CLI reference](CLI-Reference).
 
-Mouse assignments and recording always need Accessibility. Use **Allow Accessibility…**, then **Retry**. Record the physical button instead of assuming its side-button identity. If the ten-second capture reports no event, that control may be handled in firmware or emit a different event type. Left/right clicks, scroll events, and firmware-only DPI/scroll controls cannot be assigned here.
+USB Basilisk V3's Rainbow is static; Spectrum animates. Per-key keyboard colors and multi-step macros are not implemented. See [Lighting](Lighting).
 
-Unreadable saved assignments are retained and editing is blocked to avoid losing data. Preserve them for diagnosis rather than clearing all defaults. For detailed behavior see [Keyboard shortcuts](Keyboard-Shortcuts) and [Mouse buttons](Mouse-Buttons).
+## Brightness or displayed lighting differs from the device
 
-## Gather device diagnostics
+USB status brightness is raw 0–255; writes and sliders use percentages. Basilisk V3 reads wheel brightness, which does not prove all LEDs are equal after separate LED writes. Click Detect after external changes to update valid brightness reads.
+
+Effects initially show **Choose**, and later selections/colors remain local per-device state rather than firmware effect read-back. Detection does not apply defaults. Bluetooth V3 Pro's shared slider is unavailable for unequal zone brightness.
+
+## Assignments do not run or recording is interrupted
+
+Check **Enabled**, the pause toggle, active count, and editor errors. Use an F key or a trigger with Command, Control, or Option. Choose a trigger not reserved by macOS/another app. Outputs cannot match enabled keyboard triggers.
+
+Sending shortcuts needs Accessibility. Release physical modifiers within three seconds and keep the target app active. Saved apps must still exist; websites need a full HTTP(S) URL. If temporary Secure Keyboard Entry disrupts input tools, turn it off and retry; see [Keyboard privacy](Keyboard-Privacy).
+
+Mouse recording/assignments always require Accessibility. Use **Allow Accessibility…**, return, then **Retry**. In v1.6 permission status refreshes while the editor is open; Retry recreates the monitor and can restart an interrupted capture. If the editor still cannot recover, quit and reopen as advised. A ten-second capture without an event may mean that control is handled in firmware or emits another event type; left/right clicks, scrolling, and firmware-only controls cannot be assigned here.
+
+Recording keyboard trigger/output keys or mouse output keys suspends both assignment systems. Existing consumed mouse releases are drained and queued actions cancelled so recording does not fire an assignment. Unreadable saved rules are preserved with editing blocked. See [Keyboard shortcuts](Keyboard-Shortcuts) and [Mouse buttons](Mouse-Buttons).
+
+The editors/photos require v1.5 or later; discovery/Bluetooth/temporary privacy require v1.6. Check the embedded version if a feature is missing.
+
+## Gather diagnostics
 
 ```sh
 CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
@@ -70,26 +83,28 @@ tail -n 100 /tmp/razerctl-widget.log
 RAZERCTL_DEBUG=1 "$CLI" status
 ```
 
-`probe` sends firmware requests only to the two whitelisted control collections. `brightread` tries brightness query variants; expected unsupported-command results can identify the wrong class/LED combination. Do not broaden probing to input collections: the project records device resets when reports are sent to them.
+`probe` sends firmware requests only to exact catalogued USB control collections and ignores selectors. `brightread` tries brightness-query variants and may report unsupported responses. Do not broaden probing indiscriminately: historical development notes record resets when reports target inappropriate collections. The newly catalogued interface-0 receiver paths must follow their documented exact tuples.
 
-Run diagnostics and device commands sequentially. The GUI serializes its own work, but separate CLI processes or another peripheral controller can compete for access. Quit other copies of RazerCtl while investigating. The GUI log records device calls, output, and exit codes; inspect it for `CORE MISSING`, spawn failures, and device errors.
+Run diagnostics sequentially. GUI commands share a queue, but separate CLI processes or another controller can compete. Quit other RazerCtl copies while investigating. Logs show core calls, errors, and exits, except recurring inventory checks; native Bluetooth is a separate backend. Review IDs, serials, local paths, and assignment destinations before sharing.
 
 ## Build or bundle problems
 
-Use the script's default temporary output path outside synced folders. iCloud File Provider can evict bundle contents or add attributes that disrupt signing. A custom `WIDGET_APP` destination is removed by the build, so choose it deliberately.
+Use an output path outside synced folders; iCloud File Provider can evict bundle contents or add attributes that disrupt signing. A custom `WIDGET_APP` path is removed by the build, so choose an unused destination.
 
-Keep the Rust core named **`razerctl-core`** inside the bundle. On case-insensitive macOS filesystems, `razerctl` and `RazerCtl` collide; a GUI overwriting the core can cause repeated app launches. The build script checks distinct executables and CLI behavior.
+Keep the bundled core named **`razerctl-core`**. On case-insensitive filesystems, `razerctl` and GUI `RazerCtl` collide; overwriting the core can cause repeated launches. The build script checks distinct executables and CLI behavior.
 
-For Swift compile errors, verify `xcode-select -p` and `swiftc --version`. Macro/plugin errors mentioning a sandbox can originate from restricted compiler execution; run the isolated regression suite in an environment that allows Xcode's compiler plugin. Do not infer hardware failure from compiler errors.
+For Swift errors, check `xcode-select -p` and `swiftc --version`. Macro/plugin failures mentioning sandbox execution can originate from compiler restrictions. Run isolated tests in an environment permitting Xcode's compiler plugin rather than treating compiler errors as device failures.
 
-## Update problems
+## Update failures and backups
 
-Force **Check for Updates…** and check network access if it reports failure. Automatic checks are throttled and triggered by launch/panel open. An offered update needs a downloadable ZIP, the expected app structure, matching signing-team metadata, and a writable installation directory. See [Updates and privacy](Updates-and-Privacy).
+Use **Check for Updates…** to force a request and check network access. The installation directory must be writable. A v1.6 updater requires executable GUI/core and a valid candidate signature satisfying the running app's designated requirement; altered resources/nested code or another identity fail before replacement. Platform compatibility still needs checking.
 
-If a replacement fails after the old bundle is renamed, inspect the installation directory for `RazerCtl.old.app` and the new bundle before attempting recovery; current code does not implement a general rollback. Restore a known-good backup or reinstall the intended release if required. Check its platform requirements first.
+On replacement/launch failure, v1.6 attempts rollback. If restoration fails, preserve and inspect the `RazerCtl.previous-<UUID>.app` path reported by the error, quit running copies, and restore a known-good app or reinstall the intended release. Do not delete a backup before confirming recovery. Successful successor confirmation normally removes that backup.
+
+An older v1.5 updater upgrading to v1.6 uses its older `RazerCtl.old.app` path and lacks the new general rollback. Inspect both bundles and restore the saved copy if needed. See [Updates and privacy](Updates-and-Privacy) for the version distinction.
 
 ## Report an issue
 
-Include the release tag or source commit, Mac architecture and macOS version, exact device model/USB ID, whether you used GUI or CLI, reproduction steps, command exit/output, and a relevant reviewed log excerpt. Distinguish observed physical behavior from automated tests. Remove private paths and assignment destinations before posting to [GitHub Issues](https://github.com/adrianhurtado88/razerctl/issues).
+Include tag/source commit, Mac architecture and macOS version, exact model/product ID, USB receiver versus Bluetooth, GUI or CLI, reproduction steps, relevant exit/output, and a reviewed log excerpt. Distinguish physical observations from automated checks. Remove private paths, serial/control IDs if unnecessary, and assignment destinations before posting to [GitHub Issues](https://github.com/adrianhurtado88/razerctl/issues).
 
-[Home](Home) · [Installation](Installation) · [Development](Development)
+[Home](Home) · [Installation](Installation) · [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) · [Development](Development)

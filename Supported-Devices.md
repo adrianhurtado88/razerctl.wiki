@@ -1,61 +1,74 @@
 # Supported devices and platforms
 
-## Device profiles
+## USB catalog in v1.6
 
-The current source recognizes only these two USB product IDs under Razer vendor ID `1532`:
+All USB profiles use Razer vendor ID `1532`, transaction ID `1F`, and an exact USB product/interface/usage-page/usage match. The catalog contains **14 product variants**:
 
-| Model | USB VID:PID | Control interface | HID usage page:usage | Features |
+| Model | Product IDs (hex) | Control interface | Usage page:usage | Profile controls |
 | --- | --- | --- | --- | --- |
-| Razer Ornata V3 X | `1532:02A2` | 2 | `0001:0002` | Single-zone lighting and brightness |
-| Razer Basilisk V3 | `1532:0099` | 3 | `000C:0001` | DPI, DPI stages, polling rate, scroll mode, lighting, and brightness |
+| Ornata V3 X | `0294`, `02A2` | 2 | `0001:0002` | Spectrum/Breath/Static/Off, brightness |
+| Ornata V3 | `028F`, `02A1` | 2 | `0001:0002` | Above plus Wave |
+| Ornata V3 TKL | `02A3` | 2 | `0001:0002` | Above plus Wave |
+| Huntsman V2 TKL | `026B` | 3 | `000C:0001` | Above plus Wave |
+| Huntsman V2 | `026C` | 3 | `000C:0001` | Above plus Wave |
+| Basilisk V3 | `0099` | 3 | `000C:0001` | Lighting, 11 side-strip zones, DPI/stages, polling, wheel modes |
+| Viper V2 Pro wired / USB receiver | `00A5` / `00A6` | 0 | `0001:0002` | DPI/stages, 125/500/1000 Hz polling; no lighting/wheel controls |
+| DeathAdder V3 Pro wired / USB receiver | `00B6`, `00C2` / `00B7`, `00C3` | 0 | `0001:0002` | DPI/stages, 125/500/1000 Hz polling; no lighting/wheel controls |
 
-Both profiles use transaction ID `1F`; mouse Wave uses the special `3F` transaction ID. A profile matches the exact interface/usage tuple, not simply any HID collection with the same product ID.
+**Prior physical verification in this project covers Ornata V3 X (`02A2`) and Basilisk V3 (`0099`).** Added variants use upstream protocol evidence and automated checks, but require physical-device verification. Receiver paths are USB control, not native Bluetooth. A model name alone is insufficient when the product/interface differs.
 
-The project README and development notes record live verification of these models' core controls. Other Razer models, wireless variants, similarly named products, hubs, and multiple units of the same model are not established as supported by that evidence. Another device is not automatically supported because it speaks a related protocol. See [Development](Development) for adding profiles carefully.
+Multiple exact supported control paths can be addressed independently, including identical models. Unknown devices remain visible without configuration; detection does not imply universal Razer support. Hubs, real reconnect timing, and multiple physical units require their own checks. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-## Capabilities and limits
+## Performance and lighting limits
 
-| Capability | Ornata V3 X | Basilisk V3 |
+| Capability | USB Basilisk V3 | USB Viper V2 Pro / DeathAdder V3 Pro |
 | --- | --- | --- |
-| Firmware query | Yes | Yes |
-| Brightness | Backlight, raw 0–255 read-back | Writes all/logo/wheel; normal status reads wheel brightness |
-| Spectrum / Static / Off | Yes | Yes |
-| Breath / single-color Breath | Yes | No |
-| Wave | No | Yes |
-| Per-zone static colors | No: one backlight zone | 11 side-strip zones; logo and wheel have separate LED targets |
-| DPI | Not applicable | Documented hardware range 100–26000; separate X/Y through CLI |
-| Onboard DPI stage list | Not applicable | 2–5 stages through CLI |
-| Polling rate | Not exposed | 125 / 500 / 1000 Hz |
-| Scroll-wheel mode | Not applicable | Tactile or free-spin |
+| DPI | 100–26000 | 100–30000 |
+| Separate X/Y DPI | CLI | CLI |
+| Stage programming | 2–5 symmetric stages, active index 1-based | Same |
+| Polling | 125 / 500 / 1000 Hz | Same; higher modes not implemented |
+| Wheel mode | Tactile/free-spin | Not exposed |
+| Lighting | Spectrum/Wave/Static/Off plus static custom frame | None |
 
-The Basilisk has 13 physical RGB zones, but `zones`/`rainbow` use its 11-zone side-strip custom frame. The Ornata does not support per-key colors. Supported effects are based on recorded device behavior; protocol constructors can encode effects that these devices refuse.
+Both DPI axes and all stage values are validated against the model's bounds before writes. Controls also depend on valid read-back in the GUI. Unsupported/invalid settings are omitted instead of invented.
 
-## Current release versus current source
+Keyboard profiles offer whole-device effects and brightness, not per-key editing. USB Basilisk V3 has 13 physical RGB zones; custom-frame `zones`/`rainbow` cover 11 side-strip zones, with logo/wheel LED targets separately. Its Wave command uses transaction ID `3F`. See [Lighting](Lighting).
 
-| Feature | Older v1.4 tag | Published v1.5 / main at `0bcd6ee` |
-| --- | --- | --- |
-| Device lighting and mouse performance | Included | Included |
-| Rust CLI | Included | Included |
-| Release checking/updater | Included | Included |
-| Keyboard shortcut editor | Absent | Included |
-| Mouse button editor | Absent | Included |
-| Device product photos | Absent | Included |
-| Embedded app version | 1.4 | 1.5 |
+## Initial Bluetooth profiles
 
-The editors operate across Mac keyboards and mice through macOS APIs, so they can be used independently of the two Razer USB profiles in v1.5 or a current source build. Physical button-event behavior still requires checking on each mouse.
+The **menu-bar app**, through a separate CoreBluetooth backend, supports these initial paths:
 
-## macOS and CPU architecture
+| Model | Bluetooth company ID:product ID | DPI | Other controls |
+| --- | --- | --- | --- |
+| Basilisk V3 X HyperSpeed | `068E:00BA` | 100–18000 | Brightness and Static color |
+| Basilisk V3 Pro | `068E:00AC` | 100–30000 | Brightness and Static color, subject to zone/profile-bank read requirements |
 
-The current README correctly specifies Apple Silicon and macOS 27+ for v1.5. `Info.plist` still declares `LSMinimumSystemVersion=12.0`. **The downloadable v1.5 artifact has stricter executable metadata:**
+Both are physically unverified in RazerCtl. Pair/connect through macOS first and allow Bluetooth access. Exact known name aliases and the vendor service identify profiles. No nearby unpaired-device scanning, Bluetooth CLI control, polling/wheel controls, battery display, profile-bank switching, or Bluetooth keyboard lighting is implemented. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-| v1.5 executable | Architecture | Mach-O minimum OS |
+## Release history and scope
+
+| Release | Added or documented behavior |
+| --- | --- |
+| v1.4 | Original USB lighting/performance app, Rust CLI, release checks/updater |
+| v1.5 | Keyboard shortcut editor, mouse button editor, product photos |
+| v1.6 | Discovery/Detect, exact per-device targeting, broader USB catalog, initial Bluetooth backend, temporary privacy, read-dependent controls, DPI/stage fixes, stricter updater validation/rollback, input-editor recovery fixes |
+
+Assignment editors operate across Mac keyboards/mice independently of hardware profiles. They provide local actions, not onboard remapping or multi-step macros. Physical button-event behavior still needs checking on each mouse.
+
+This wiki describes the v1.6 tag at `d11cd2a`. `main` matched that tag when checked; future unreleased changes should be evaluated separately.
+
+## macOS and CPU requirements
+
+The published **v1.6 download is Apple Silicon / macOS 27+**, as the README states. The artifact's executable metadata is stricter than its plist's unchanged `LSMinimumSystemVersion=12.0`:
+
+| v1.6 executable | Architecture | Mach-O minimum OS |
 | --- | --- | --- |
 | `Contents/MacOS/RazerCtl` | arm64 | macOS 27.0 |
 | `Contents/MacOS/razerctl-core` | arm64 | macOS 11.0 |
 
-These values come from `file` and the `LC_BUILD_VERSION` load command in the public v1.5 release ZIP; the older v1.4 ZIP has the same architecture and minimum-OS values. The GUI's minimum governs running the app bundle, so do not rely on its plist's older declaration. The core's 11.0 load command alone is not proof that it was tested on macOS 11 or that every dependency works there.
+These fields were inspected directly in the public v1.6 ZIP. The GUI minimum governs the app; the core's load command alone does not establish tested macOS 11 compatibility. The earlier v1.4/v1.5 artifacts had the same architecture and deployment-target values.
 
-For an installed copy you can inspect the same fields:
+For an installed copy:
 
 ```sh
 file /Applications/RazerCtl.app/Contents/MacOS/RazerCtl
@@ -63,14 +76,14 @@ file /Applications/RazerCtl.app/Contents/MacOS/razerctl-core
 otool -l /Applications/RazerCtl.app/Contents/MacOS/RazerCtl
 ```
 
-Look for `LC_BUILD_VERSION` and `minos` in the last output. The Swift build script supplies no explicit deployment target, and neither the script nor the release provides a universal binary. Source builds use the local Mac's architecture and toolchain; Intel and earlier macOS configurations require their own build and verification. The native GUI is macOS-specific. Linux and Windows are not documented or verified platforms for this project's CLI/transport.
+Look for `LC_BUILD_VERSION` and `minos`. The build script sets no explicit Swift deployment target or universal-binary step. Source builds use the local Mac's toolchain and architecture; Intel and older macOS builds remain unverified. The GUI is macOS-specific, and Linux/Windows CLI use is not documented or verified by this project.
 
 ## Permissions and persistence
 
-The Ornata control collection requires Input Monitoring in the GUI context. Mouse core controls use the consumer-control collection without that documented gate. Sending shortcuts and intercepting mouse-button events require Accessibility. See [Installation](Installation).
+USB keyboard controls require Input Monitoring; USB mouse hardware controls do not have that documented keyboard gate. Native Bluetooth requires Bluetooth access. Sending shortcuts and intercepting mouse assignments require Accessibility. See [Installation](Installation).
 
-The DPI-stage command programs onboard stages. Keyboard and mouse action rules live in this Mac's UserDefaults and need the app running. Do not assume all lighting or performance settings survive disconnects, resets, or movement to another computer without testing the device.
+USB `stages` programs onboard stage settings. Action rules are local UserDefaults and need the app running. Temporary privacy is not saved across launches. Do not assume all lighting/performance settings survive disconnects, resets, or transfer to another computer without testing.
 
-[Home](Home) · [Installation](Installation) · [Lighting](Lighting) · [Development](Development)
+[Home](Home) · [Installation](Installation) · [CLI reference](CLI-Reference) · [Development](Development)
 
-Sources: [device profiles and transport](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/src/devices.rs), [hardware notes](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/docs/DEVNOTES.md), [v1.5 source](https://github.com/adrianhurtado88/razerctl/tree/v1.5), and the [v1.5 release artifact](https://github.com/adrianhurtado88/razerctl/releases/tag/v1.5).
+Sources: [USB profiles](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/devices.rs), [detection and verification boundaries](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/docs/DEVICE-DETECTION.md), [hardware notes](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/docs/DEVNOTES.md), and [v1.6 release](https://github.com/adrianhurtado88/razerctl/releases/tag/v1.6).

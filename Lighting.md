@@ -2,58 +2,68 @@
 
 ## Device capabilities
 
-| Mode | Ornata V3 X | Basilisk V3 |
+| Profile | Effects in v1.6 | Color/zone limits |
 | --- | --- | --- |
-| Spectrum, animated | Whole keyboard color cycle | Animated color cycle |
-| Static color | One color for the backlight | Whole mouse, or logo/wheel targeting through the CLI |
-| Off | Yes | Yes |
-| Breath | Random or single-color through CLI | Refused by hardware |
-| Wave | Refused by hardware | Supported |
-| Static custom frame | No per-key matrix | 11 side-strip zones through `zones`/`rainbow` |
+| USB Ornata V3 X | Spectrum, Breath, Static, Off | Whole backlight; no per-key editor |
+| USB Ornata V3/V3 TKL and Huntsman V2/V2 TKL | Spectrum, Wave, Breath, Static, Off | Whole-device effects; no per-key editor |
+| USB Basilisk V3 | Spectrum, Wave, Static, Off; static Rainbow/custom frame | 11 side-strip custom-frame zones; logo/wheel LED targets through CLI |
+| USB Viper V2 Pro/DeathAdder V3 Pro | No lighting controls | Performance profiles only |
+| Bluetooth Basilisk V3 X HyperSpeed/V3 Pro | Static color and brightness after successful reads | Native app backend; no animated effects in this release |
 
-The Ornata V3 X has one backlight zone. Per-key colors are not supported. The Basilisk has 13 physical RGB zones (11 side-strip zones, logo, and wheel); the custom-frame commands documented here address the **11 side-strip zones**, rather than all 13 through one color list.
+Only Ornata V3 X (`02A2`) and USB Basilisk V3 have prior physical verification in this project. Added USB/Bluetooth paths still need hardware checks. See [Supported devices](Supported-Devices).
+
+The USB Basilisk V3 has 13 physical RGB zones, but `zones`/`rainbow` address its **11 side-strip zones**. Logo and wheel have separate LED targets. The keyboard profiles do not expose a per-key color editor.
 
 ## In the app
 
-Select a Lighting effect in the desired device section. Choosing **Static** reveals a native color picker. Mouse **Rainbow** uses the fixed 11-zone static preset, while **Spectrum** animates. Keyboard **Breath** uses the random-color effect; use the CLI for single-color breathing. Use the mouse CLI for an explicit Wave direction or separate logo/wheel effects.
+Choose a Lighting effect in the desired device section. **Static** reveals a native color picker. USB mouse **Rainbow** is a fixed 11-zone static preset; **Spectrum** animates. Keyboard **Breath** uses random colors; use the USB CLI for single-color breathing and an explicit Wave direction.
 
-The effect selection and chosen color are local app state and are not read from firmware. A fresh launch can show Spectrum even if the device is displaying another effect. The app does not read back a full custom frame.
+Effects initially show **Choose**. The selected effect and color are local app state, retained independently per exact device across scans, rather than active-effect firmware read-back. Detection never applies an initial effect. The app does not read back a full custom frame.
 
-## CLI examples
+Brightness is shown only after a successful read and updated by later reads. Click **Detect** after changing settings through another controller. Bluetooth V3 Pro needs equal brightness across its three lighting zones for the shared slider; see [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
-Use the binary path described in [CLI reference](CLI-Reference):
+## USB CLI examples
 
-```sh
-razerctl effect spectrum --dev keyboard
-razerctl effect static 00FF88 --dev keyboard
-razerctl effect breath-single FF8800 --dev keyboard
-razerctl effect none --dev keyboard
-
-razerctl effect wave right --dev mouse
-razerctl effect static 0088FF --dev mouse --led logo
-razerctl effect static FF8800 --dev mouse --led scroll
-razerctl zones FF0000,FF8800,FFFF00,00FF00,00FFFF,0000FF,8800FF,FF00FF,FFFFFF,FF4444,4444FF
-razerctl rainbow 11
-```
-
-`wave left` sends protocol direction 1 (left-to-right), and `wave right` sends 2 (right-to-left). Direction names are protocol choices; verify the visual result on your mouse.
-
-Colors use six hex digits. `0xRRGGBB` and quoted `'#RRGGBB'` are also accepted. A bare `#RRGGBB` becomes a shell comment. The standalone `rainbow` command is static; `effect rainbow` is an alias for animated Spectrum.
-
-## Brightness
+Use the alias or binary path in [CLI reference](CLI-Reference). Obtain an exact supported USB `id` with `razerctl detect`, then replace this placeholder:
 
 ```sh
-razerctl brightness 40 --dev keyboard
-razerctl brightness 60 --dev mouse
-razerctl brightness 25 --dev mouse --led logo
+DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
 ```
 
-Brightness takes 0–100%, converted to a raw byte from 0–255. Keyboard writes always target the backlight. Mouse writes default to all zones; `--led logo` or `--led scroll` targets one LED.
+With `DEVICE_ID` set to a lighting keyboard:
 
-`status` reports raw brightness bytes. For the Basilisk, it reads the scroll-wheel LED because the device refuses the all-LED read. If different LEDs have different brightness, `mouse_brightness` and the app's initial mouse slider value represent the wheel, not an average or confirmation of every zone. The GUI's slider writes all mouse zones.
+```sh
+razerctl effect spectrum --id "$DEVICE_ID"
+razerctl effect static 00FF88 --id "$DEVICE_ID"
+razerctl effect breath-single FF8800 --id "$DEVICE_ID"
+razerctl effect none --id "$DEVICE_ID"
+razerctl brightness 40 --id "$DEVICE_ID"
+```
 
-When an effect is refused, target the right device rather than expecting the CLI to remove unsupported effects automatically. See [Troubleshooting](Troubleshooting).
+With it set to a USB Basilisk V3:
 
-[Home](Home) · [Menu-bar app](Menu-Bar-App) · [CLI reference](CLI-Reference)
+```sh
+razerctl effect wave right --id "$DEVICE_ID"
+razerctl effect static 0088FF --id "$DEVICE_ID" --led logo
+razerctl effect static FF8800 --id "$DEVICE_ID" --led scroll
+razerctl zones FF0000,FF8800,FFFF00,00FF00,00FFFF,0000FF,8800FF,FF00FF,FFFFFF,FF4444,4444FF --id "$DEVICE_ID"
+razerctl rainbow 11 --id "$DEVICE_ID"
+razerctl brightness 60 --id "$DEVICE_ID"
+razerctl brightness 25 --id "$DEVICE_ID" --led logo
+```
 
-Sources: [lighting protocol](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/src/protocol.rs) and [recorded hardware verification](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/docs/DEVNOTES.md).
+Wave direction defaults to `left`; `right` selects the other direction. Ornata V3 (`028F`/`02A1`) reverses the protocol direction mapping relative to the other profiles. Verify the visual result on newly added hardware rather than assuming orientation from the string alone.
+
+Colors use six hex digits; `0xRRGGBB` and quoted `'#RRGGBB'` also work. A bare `#RRGGBB` becomes a shell comment. Standalone `rainbow` is static, while `effect rainbow` aliases animated Spectrum.
+
+## Brightness read and write semantics
+
+CLI and GUI writes use 0–100%, converted to a raw 0–255 byte. Keyboard writes use backlight. USB mouse writes default to all LEDs; `--led logo` and `--led scroll` choose one. The GUI's USB mouse slider writes all LEDs.
+
+USB `status` returns raw brightness. Basilisk V3 reads the wheel LED because it refuses the all-LED read. After separate LED changes, that value represents the wheel, not an average or proof of equal brightness across the mouse. The native Bluetooth backend has its own read/write protocol and validates writes through read-back.
+
+Unsupported effects and non-lighting profiles are rejected before setting writes across opened targets. A later hardware exchange can still fail; exact targeting helps isolate errors.
+
+[Home](Home) · [Menu-bar app](Menu-Bar-App) · [CLI reference](CLI-Reference) · [Troubleshooting](Troubleshooting)
+
+Sources: [profiles](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/devices.rs), [lighting dispatch](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/src/main.rs), and [recorded hardware verification](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/docs/DEVNOTES.md).

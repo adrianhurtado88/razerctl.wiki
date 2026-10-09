@@ -11,10 +11,12 @@
 **Using razerctl**
 
 - [Menu-bar app](Menu-Bar-App)
+- [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth)
 - [CLI reference](CLI-Reference)
 - [Lighting](Lighting)
 - [Keyboard shortcuts](Keyboard-Shortcuts)
 - [Mouse buttons](Mouse-Buttons)
+- [Keyboard privacy](Keyboard-Privacy)
 - [Updates and privacy](Updates-and-Privacy)
 
 **Help and development**

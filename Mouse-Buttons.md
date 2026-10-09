@@ -1,12 +1,12 @@
 # Mouse buttons
 
-**Availability:** this editor is included starting with v1.5 and in current `main`. The older v1.4 release lacks it; [upgrade or build current source](Installation).
+**Availability:** this editor is included starting with v1.5 and remains in v1.6. The older v1.4 release lacks it; [upgrade or build the release source](Installation).
 
 Assignments replace selected middle, side, or extra button-click events across **all mice on this Mac** while RazerCtl runs. They are saved locally, and no rules are installed by default. They do not rewrite the Basilisk's onboard button mappings.
 
 ## Create an assignment
 
-1. Open **Customise buttons…** under the mouse, or **More → Mouse Buttons…**. The More entry is available without a connected Basilisk.
+1. Open **Customise buttons…** under the mouse, or **More → Mouse Buttons…**. The More entry is available without a connected Razer mouse.
 2. Use **Allow Accessibility…** and enable RazerCtl in **System Settings → Privacy & Security → Accessibility**. Return to the editor and choose **Retry** if necessary.
 3. Add an assignment and name it.
 4. Choose **Middle click**, **Side button 1**, or **Side button 2**, or choose **Record a mouse button…** and click the intended physical button within ten seconds.
@@ -19,7 +19,7 @@ Recording is the best way to identify a physical control: macOS button numbers d
 
 An assigned click's down/up events are consumed, and its action runs **once on release**. Related drags are consumed while that assigned button is held. Unassigned clicks pass through. The app preserves left and right clicks and does not subscribe to pointer motion or scroll-wheel events.
 
-Mouse-button recording pauses assigned mouse actions, consumes the captured click, and does not run its action. Recording an output key combination suspends mouse actions and keyboard hotkeys while keys are captured. Closing the editor or moving focus away cancels button recording. A ten-second timeout reports that no button was detected.
+Mouse-button recording pauses assigned mouse actions, consumes the captured click, and does not run its action. Recording an output key combination suspends mouse actions and keyboard hotkeys while keys are captured. Recording a keyboard assignment trigger or output also suspends mouse actions in v1.6. Closing the editor or moving focus away cancels button recording. A ten-second timeout reports that no button was detected.
 
 All mouse assignments require Accessibility, including actions that open apps or websites, because the app must intercept the original click. Sending a shortcut also uses the action runner's modifier-release and focus checks described in [Keyboard shortcuts](Keyboard-Shortcuts).
 
@@ -27,7 +27,7 @@ All mouse assignments require Accessibility, including actions that open apps or
 
 Turn on **Pause assignments** to suspend all mouse rules, or disable one rule and save. Deleting or disabling a rule restores ordinary button behavior. If the rule changes while its click is held, the already-consumed release is drained and the pending action is cancelled. Quitting RazerCtl removes its event handling.
 
-Duplicate enabled assignments for the same button are rejected. The editor reports permission/monitor failures, invalid rules, and action errors. Use **Retry** after correcting Accessibility access. Unreadable saved-rule data is retained and protected against overwriting.
+Duplicate enabled assignments for the same button are rejected. The editor reports permission/monitor failures, invalid rules, and action errors. In v1.6, access is rechecked every half-second while the editor is open. **Retry** tears down the old monitor and rechecks access; after an interrupted button capture it starts recording again. If recovery still fails, quit and reopen RazerCtl as the editor advises. Unreadable saved-rule data is retained and protected against overwriting.
 
 ## Physical controls that may not be assignable
 
@@ -37,4 +37,4 @@ The regression suite checks routing using fake input and monitors; the native wi
 
 [Home](Home) · [Keyboard shortcuts](Keyboard-Shortcuts) · [Troubleshooting](Troubleshooting)
 
-Source: [MouseButtons.swift](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/MouseButtons.swift).
+Source: [MouseButtons.swift](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/MouseButtons.swift).

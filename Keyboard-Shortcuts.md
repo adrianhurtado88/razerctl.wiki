@@ -1,12 +1,12 @@
 # Keyboard shortcuts
 
-**Availability:** this editor is included starting with v1.5 and in current `main`. The older v1.4 release lacks it; [upgrade or build current source](Installation).
+**Availability:** this editor is included starting with v1.5 and remains in v1.6. The older v1.4 release lacks it; [upgrade or build the release source](Installation).
 
 Assignments are Mac-wide shortcuts while RazerCtl runs. They apply across keyboards, including non-Razer keyboards. Rules persist locally in the app's UserDefaults; none are created by default. They are not Ornata firmware remappings, per-device profiles, or multi-step macros.
 
 ## Create an assignment
 
-1. Open **Customise shortcuts…** under the keyboard, or **More → Keyboard Shortcuts…**. The More entry also works without a connected Ornata.
+1. Open **Customise shortcuts…** under the keyboard, or **More → Keyboard Shortcuts…**. The More entry also works without a connected Razer keyboard.
 2. Choose **Add assignment** or the plus button and give it a name.
 3. Under **When I press**, click **Record keys…** and press your trigger.
 4. Choose **Send a shortcut**, **Open an app**, or **Open a website** under **Do this**.
@@ -27,7 +27,7 @@ The output shortcut goes to the active application after physical modifiers are 
 
 Select an assignment to edit it and save. Turn off **Enabled** and save to disable one rule; turn on **Pause shortcuts** to suspend all rules. Delete removes the selected assignment. Quitting RazerCtl unregisters its hotkeys.
 
-While keys are recorded, existing keyboard assignments are suspended. Pause, recording, edits, and shutdown cancel pending output. Disabled or paused rules remain saved and can be re-enabled.
+While keyboard trigger or output keys are recorded, existing keyboard and mouse assignments are suspended. Recording output keys in the mouse editor also suspends keyboard assignments. Pause, recording, edits, and shutdown cancel pending output. Disabled or paused rules remain saved and can be re-enabled.
 
 Duplicate enabled triggers are rejected. Sending a shortcut that matches any enabled keyboard assignment's trigger is also rejected to prevent direct and indirect loops. macOS-reserved shortcuts and registration conflicts show an error. If an edit cannot register, the old saved rule is retained and its registration is restored when possible.
 
@@ -35,6 +35,8 @@ If the editor says saved shortcuts could not be read, the original stored data i
 
 The keyboard shortcut implementation registers only chosen Carbon global hotkeys; it does not install a general keyboard event tap or record ordinary typing. Opening websites or apps still has the normal effects of those actions.
 
+Secure Keyboard Entry can interfere with global input tools; see [Keyboard privacy](Keyboard-Privacy) if shortcuts stop responding during temporary privacy.
+
 [Home](Home) · [Mouse buttons](Mouse-Buttons) · [Updates and privacy](Updates-and-Privacy) · [Troubleshooting](Troubleshooting)
 
-Source: [KeyboardShortcuts.swift](https://github.com/adrianhurtado88/razerctl/blob/0bcd6ee0fad3ada19701263cf244b19ac4647802/menu-bar/KeyboardShortcuts.swift).
+Source: [KeyboardShortcuts.swift](https://github.com/adrianhurtado88/razerctl/blob/d11cd2a1e317f175a563253f2482127ca979fe15/menu-bar/KeyboardShortcuts.swift).
