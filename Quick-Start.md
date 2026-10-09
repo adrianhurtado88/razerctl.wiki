@@ -62,12 +62,12 @@ Open **More → Keyboard Shortcuts…**, add an assignment, record F6 or another
 
 Open **More → Mouse Buttons…**, allow Accessibility, add an assignment, record a side button, choose an action, and save. See [Mouse buttons](Mouse-Buttons). These rules apply across Mac input devices while RazerCtl runs.
 
-Under a supported keyboard, **Secure Keyboard Entry** requests temporary keyboard privacy for up to ten minutes. Read [Keyboard privacy](Keyboard-Privacy) before using it: the receiving app can still read and save input, and secure input can interfere with shortcuts and other input tools.
+Under a supported keyboard, **Secure Keyboard Entry** requests temporary keyboard privacy with a ten-minute shutoff deadline. A failed macOS release can extend ownership and shows an error; retry or quit as the app advises. Read [Keyboard privacy](Keyboard-Privacy) before using it: the receiving app can still read and save input, and secure input can interfere with shortcuts and other input tools.
 
 ## Stop or undo a change
 
 - **Lighting or DPI:** note the readable starting value before changing it, then explicitly set the value you want to return to. For effects/colors, note the physical appearance because USB cannot report the current effect. Do not assume quitting or disconnecting restores previous hardware settings.
-- **Assignments:** disable one rule, use its editor's pause toggle, or choose **More → Quit RazerCtl**. Quitting stops both local assignment systems; saved rules remain for the next launch. See [Keyboard shortcuts](Keyboard-Shortcuts#edit-disable-pause-or-delete) and [Mouse buttons](Mouse-Buttons#pause-and-recovery).
+- **Assignments:** disable one rule, use its editor's pause toggle, or choose **More → Quit RazerCtl**. Quitting stops both local assignment systems; saved rules and pause settings remain for the next launch. Relaunching does not clear an editor's pause toggle. See [Keyboard shortcuts](Keyboard-Shortcuts#edit-disable-pause-or-delete) and [Mouse buttons](Mouse-Buttons#pause-and-recovery).
 - **Temporary keyboard privacy:** turn off its switch or choose **More → Turn Off Temporary Privacy**. RazerCtl releases only its own request, so another app can keep the system-wide status active. See [Keyboard privacy](Keyboard-Privacy#understand-the-status).
 
 [Home](Home) · [Menu-bar app](Menu-Bar-App) · [Troubleshooting](Troubleshooting)
