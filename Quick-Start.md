@@ -8,51 +8,47 @@ Follow [Installation](Installation) first. This guide describes v1.6; its downlo
 2. Open RazerCtl and click its keyboard-shaped menu-bar icon. It runs without a Dock icon.
 3. Allow **Input Monitoring** for keyboard hardware controls or **Bluetooth** for the native Bluetooth backend when needed. USB mouse hardware controls do not require the keyboard's Input Monitoring grant.
 4. Click **Detect** if the device or its settings have not appeared. Each device section shows its connection type and available controls; an unsupported-model message means discovery succeeded but configuration is unavailable.
-5. For a lighting-capable device, select **Static**, choose a color, and adjust **Brightness** if its read-back succeeded. Pointer dragging commits the slider value on release.
+5. For a lighting-capable device, select **Static** to apply the current picker color, then choose your preferred color. Adjust **Brightness** if its read-back succeeded; pointer dragging commits on release. Check the physical device to confirm the effect.
 6. Expand **Mouse performance** for available DPI and other controls. USB Basilisk V3 offers 125/500/1000 Hz polling and free-spin/tactile scrolling. The initial Bluetooth paths offer DPI, brightness, and Static color.
 
 Inventory checks run every three seconds; setting reads run when inventory changes, at launch, on panel open, on Detect, and after app commands. Detection does not change settings. For an external setting change, click Detect to read it again. Effects initially show **Choose**, because the current effect cannot be queried; selecting an effect applies it. Brightness updates from successful real reads.
 
 [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) explains unknown models, multiple identical devices, and Bluetooth limitations. New profiles still need physical verification.
 
-## Try the CLI
+## Optional: use the USB CLI
 
 The Rust CLI controls **USB**, including supported USB receivers. It does not provide the app's native Bluetooth controls. Set its path for your installation:
 
 ```sh
 CLI="/Applications/RazerCtl.app/Contents/MacOS/razerctl-core"
-"$CLI" list
-"$CLI" inventory
+"$CLI"
 "$CLI" detect
-"$CLI" info
-"$CLI" status
 ```
 
-Choose a supported USB entry's `id` from the `detect` JSON. Copy it exactly; the placeholder below must be replaced with your own value:
+The first command prints usage; `detect` returns a `devices` array. Choose an entry with `transport: "usb"`, `supported: true`, readable settings, and no open error. Compare its name/product ID with your device, then copy the full `id`. Detection success alone does not establish healthy controls.
 
 ```sh
-DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
-"$CLI" info --id "$DEVICE_ID"
-"$CLI" status --id "$DEVICE_ID"
+KEYBOARD_ID='paste-your-supported-USB-keyboard-id-here'
+"$CLI" info --id "$KEYBOARD_ID"
+"$CLI" effect static 00FF88 --id "$KEYBOARD_ID"
+"$CLI" brightness 40 --id "$KEYBOARD_ID"
+"$CLI" status --id "$KEYBOARD_ID"
 ```
 
-For a connected Ornata V3 X, set `DEVICE_ID` to that keyboard's ID before running:
+That block is for a lighting keyboard such as Ornata V3 X. Replace the placeholder first. The last command reads brightness as a raw 0–255 byte; 40% becomes 102. The effect itself cannot be queried, so confirm its color visually.
+
+Alternatively, start with one DPI change on USB Basilisk V3:
 
 ```sh
-"$CLI" effect static 00FF88 --id "$DEVICE_ID"
-"$CLI" brightness 40 --id "$DEVICE_ID"
+BASILISK_ID='paste-your-USB-Basilisk-V3-id-here'
+"$CLI" info --id "$BASILISK_ID"
+"$CLI" dpi 1600 --id "$BASILISK_ID"
+"$CLI" status --id "$BASILISK_ID"
 ```
 
-For a USB Basilisk V3, change `DEVICE_ID` to that mouse's ID first:
+The second block is for a **USB Basilisk V3 (`1532:0099`)**. Successful read-back should include `dpi=1600` and `dpi_y=1600`. If those keys are missing, retry Detect and inspect the error rather than treating an exit code of 0 as proof. Polling, wheel, and zone examples are in [CLI reference](CLI-Reference) and [Lighting](Lighting).
 
-```sh
-"$CLI" dpi 1600 --id "$DEVICE_ID"
-"$CLI" poll 1000 --id "$DEVICE_ID"
-"$CLI" scroll free --id "$DEVICE_ID"
-"$CLI" rainbow 11 --id "$DEVICE_ID"
-```
-
-Without `--id`, ordinary commands can affect several devices. `--dev mouse` or `--dev keyboard` restricts the opened device kind, but does not select one unit. Mouse-only hardware features vary by model. See [CLI reference](CLI-Reference) before applying a command across devices.
+Without `--id`, ordinary commands can affect several devices. `--dev mouse` or `--dev keyboard` selects a kind, not one unit. For longer CLI sessions, quit the GUI and avoid other controllers so independent USB processes do not compete. Relaunch the app afterward for assignments. See [CLI reference](CLI-Reference) before expanding these examples into a script.
 
 ## Add an assignment or use temporary privacy
 

@@ -12,6 +12,16 @@ Version 1.6 adds automatic discovery and a **Detect** button, separate controls 
 2. [Quick start](Quick-Start) — connect a device, discover its available controls, and make your first changes.
 3. [Menu-bar app](Menu-Bar-App) — lighting, mouse performance, assignments, privacy, and the More menu.
 
+For the downloadable app, **Apple Silicon/macOS 27+** and a catalogued connection are prerequisites. Local keyboard/mouse assignments can also be used without a supported Razer hardware profile. Choose the route that matches your goal:
+
+| Goal | Start here |
+| --- | --- |
+| Make one lighting or DPI change | [Quick start](Quick-Start) |
+| Use a paired Bluetooth mouse or understand a missing control | [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) |
+| Script one exact USB device | [CLI setup and selectors](CLI-Reference#options-and-exact-targeting) |
+| Resolve an error | [Symptom map](Troubleshooting#start-with-the-symptom) |
+| Reproduce a release or contribute a change | [Builds and checks](Development#build-and-test-the-release-source) |
+
 ## Use razerctl
 
 | Guide | What it covers |

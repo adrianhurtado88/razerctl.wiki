@@ -1,13 +1,15 @@
 # CLI reference
 
-The Rust CLI is built as `target/release/razerctl` and bundled as `Contents/MacOS/razerctl-core`. The app does not install a shell command into `PATH`. Commands below use `razerctl` as the logical name; this optional session alias makes them runnable for an Applications installation:
+The Rust CLI is built as `target/release/razerctl` and bundled as `Contents/MacOS/razerctl-core`. Installing the app does not add a shell command to `PATH`. Tables use `razerctl` as the logical name; copyable shell blocks use a quoted path variable. Set it once in the current terminal:
 
 ```sh
-alias razerctl='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
-razerctl
+CLI='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
+"$CLI"
 ```
 
-Adjust the path for your installation, or use `./target/release/razerctl` in a source checkout. **No arguments** prints usage before HID initialization. There is no implemented `--help`, `--version`, or general `--json` flag. `detect` and `inventory` specifically return JSON. Success returns 0; errors return a nonzero code and print to stderr.
+For a different installation, change `CLI`. From a source checkout use `CLI="$(pwd)/target/release/razerctl"`. These are shell variables, not persistent installation steps. If the path does not exist, see [Troubleshooting](Troubleshooting#command-not-found-or-controller-missing).
+
+**No arguments** prints usage before HID initialization. There is no implemented `--help`, `--version`, or general `--json` flag. `detect` and `inventory` specifically return JSON. Success returns 0; errors return a nonzero code and print to stderr. Command/effect/flag values are case-sensitive; RGB hex digits accept either case.
 
 The CLI controls USB, including supported USB receivers. Native Bluetooth controls belong to the menu-bar app; see [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
@@ -26,7 +28,7 @@ The CLI controls USB, including supported USB receivers. Native Bluetooth contro
 `RAZERCTL_DEBUG` enables response-byte tracing on stderr whenever the variable is present, even if its value is `0`:
 
 ```sh
-RAZERCTL_DEBUG=1 razerctl status
+RAZERCTL_DEBUG=1 "$CLI" status
 ```
 
 ## Options and exact targeting
@@ -42,11 +44,11 @@ Flags can appear before or after positional arguments.
 `list`, `inventory`, `detect`, and `probe` take their early enumeration path and **ignore `--id` and `--dev` filters**. Other commands apply both selectors when supplied. `zones` and `rainbow` ignore `--led`.
 
 ```sh
-razerctl detect
+"$CLI" detect
 DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
-razerctl info --id "$DEVICE_ID"
-razerctl status --id "$DEVICE_ID"
-razerctl status --dev mouse
+"$CLI" info --id "$DEVICE_ID"
+"$CLI" status --id "$DEVICE_ID"
+"$CLI" status --dev mouse
 ```
 
 Replace the placeholder before running selected-device examples. IDs are opaque control-path identifiers, not persistent serial-number promises; rediscover after reconnects.
@@ -62,17 +64,27 @@ Without a selector, ordinary commands can open multiple devices. Mouse performan
 | `razerctl poll <125\|500\|1000>` | USB mouse polling in Hz. Higher modes are not implemented. |
 | `razerctl scroll <tactile\|free>` | USB Basilisk V3 wheel mode. Aliases: `freespin`/`free-spin` and `notched`/`ratchet`. |
 
-Set `DEVICE_ID` to a supported USB mouse; `scroll` requires Basilisk V3:
+Replace the ID below with a supported USB mouse's full selector. This block changes current DPI, then replaces the onboard stage list and activates its third entry (1600 DPI); record the original settings first if you want to restore them:
 
 ```sh
-razerctl dpi 1600 --id "$DEVICE_ID"
-razerctl dpi 1600 1200 --id "$DEVICE_ID"
-razerctl stages 400,800,1600,3200,6400 3 --id "$DEVICE_ID"
-razerctl poll 1000 --id "$DEVICE_ID"
-razerctl scroll tactile --id "$DEVICE_ID"
+DEVICE_ID='paste-your-supported-USB-mouse-id-here'
+"$CLI" status --id "$DEVICE_ID"
+"$CLI" dpi 1600 --id "$DEVICE_ID"
+"$CLI" dpi 1600 1200 --id "$DEVICE_ID"
+"$CLI" stages 400,800,1600,3200,6400 3 --id "$DEVICE_ID"
+"$CLI" poll 1000 --id "$DEVICE_ID"
+"$CLI" status --id "$DEVICE_ID"
 ```
 
 The active-stage write/read conventions were corrected in v1.6: the active value is one-based; each stage record's identifier is zero-based. Invalid axis/stage read-backs are omitted from settings rather than used as UI defaults.
+
+Wheel-mode changes require USB **Basilisk V3**, not the other mouse profiles:
+
+```sh
+BASILISK_ID='paste-your-USB-Basilisk-V3-id-here'
+"$CLI" scroll tactile --id "$BASILISK_ID"
+"$CLI" status --id "$BASILISK_ID"
+```
 
 ## Lighting and brightness
 
@@ -99,17 +111,19 @@ Aliases: `off` → `none`, `effect rainbow` → **animated Spectrum**, `breathe`
 Colors accept `RRGGBB`, `0xRRGGBB`, or `#RRGGBB`, with either letter case. Quote a `#` color in the shell and do not add spaces around comma-separated zone colors. Set `DEVICE_ID` to a lighting keyboard for this example:
 
 ```sh
-razerctl effect breath-single 00FF88 --id "$DEVICE_ID"
+DEVICE_ID='paste-your-supported-USB-keyboard-id-here'
+"$CLI" effect breath-single 00FF88 --id "$DEVICE_ID"
 ```
 
-Then set it to a USB Basilisk V3 for:
+Set it explicitly to a USB Basilisk V3 for this group. Three colors update the first three side-strip positions; use eleven colors to define the entire strip. Do not assume the other positions are cleared:
 
 ```sh
-razerctl effect wave right --id "$DEVICE_ID"
-razerctl effect static FF00AA --id "$DEVICE_ID" --led logo
-razerctl brightness 42 --id "$DEVICE_ID" --led scroll
-razerctl zones FF0000,00FF00,0000FF --id "$DEVICE_ID"
-razerctl rainbow 11 --id "$DEVICE_ID"
+DEVICE_ID='paste-your-USB-Basilisk-V3-id-here'
+"$CLI" effect wave right --id "$DEVICE_ID"
+"$CLI" effect static FF00AA --id "$DEVICE_ID" --led logo
+"$CLI" brightness 42 --id "$DEVICE_ID" --led scroll
+"$CLI" zones FF0000,00FF00,0000FF --id "$DEVICE_ID"
+"$CLI" rainbow 11 --id "$DEVICE_ID"
 ```
 
 ## JSON discovery for scripts
@@ -128,6 +142,40 @@ For `detect`, successfully opened profiles have read-dependent capabilities trim
 
 The CLI's Bluetooth HID rows are inventory metadata, not the GUI's native Bluetooth controller state. Treat unknown or unsupported entries as detection information only.
 
+### Reading JSON without assuming every device is healthy
+
+This optional **read-only** example requires Python 3. It prints name, transport, selector, current DPI, and open error for every entry. It does not choose the first device or change settings:
+
+```sh
+(
+  set -eu
+  CLI='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
+  razerctl_snapshot="$(mktemp)"
+  "$CLI" detect > "$razerctl_snapshot"
+  python3 - "$razerctl_snapshot" <<'PY'
+import json
+import sys
+with open(sys.argv[1]) as source:
+    devices = json.load(source)["devices"]
+for device in devices:
+    print(device["name"], device["transport"], device["usb_id"])
+    print("  id:", device["id"])
+    print("  supported:", device["supported"])
+    print("  dpi:", device["settings"].get("dpi", "unavailable"))
+    print("  error:", device["error"] or "none")
+PY
+  printf 'Full discovery JSON saved to %s\n' "$razerctl_snapshot"
+)
+```
+
+For a settings script, require a single matching exact USB ID, `supported: true`, no open error, and the specific setting/capability you need. `error: null` does not guarantee that every query succeeded: an individual failed read can simply omit its key. Check the process status before parsing JSON; diagnostics/debug tracing belong on stderr.
+
+### What a successful write confirms
+
+USB setter commands validate arguments and complete their request/response exchange, but do not perform a separate post-write verification. The GUI follows its command with discovery; a standalone script must request its own read-back. Check `status --id` for DPI, stages, polling, wheel mode, or brightness after writing. Missing keys mean unconfirmed, even with exit 0. `info` is intended for people: unknown polling/scroll response values are handled less strictly there than in `status`/`detect`.
+
+Current effects/colors/custom frames cannot be verified through USB `status`; inspect the device visually. Per-LED mouse brightness also needs care because normal status reports wheel brightness. Native Bluetooth writes use their own confirmed read-back path in the app.
+
 ## Legacy status output
 
 | Keys | Meaning |
@@ -144,7 +192,7 @@ Metadata looks like `keyboard=<model name> keyboard_fw=<major.minor>`. Split ord
 
 Failed or invalid setting queries omit their keys. No profiles can produce empty output with exit 0. Open errors appear in status stdout and stderr. With several same-kind devices, legacy keys repeat without an ID field; use `status --id` or `detect` JSON for unambiguous scripting. `info` can display differing stage axes as `XxY`; status's stage list contains X only.
 
-The GUI serializes its calls; separate CLI processes have no cross-process lock. Run commands sequentially and avoid competing controllers.
+The GUI serializes its calls; separate CLI processes have no cross-process lock. For a longer scripting session, quit the GUI and avoid other controllers, run commands sequentially, then relaunch it when you want local assignments active again.
 
 [Home](Home) · [Lighting](Lighting) · [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth) · [Troubleshooting](Troubleshooting)
 

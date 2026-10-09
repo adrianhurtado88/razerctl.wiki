@@ -45,6 +45,8 @@ The **menu-bar app**, through a separate CoreBluetooth backend, supports these i
 
 Both are physically unverified in RazerCtl. Pair/connect through macOS first and allow Bluetooth access. Exact known name aliases and the vendor service identify profiles. No nearby unpaired-device scanning, Bluetooth CLI control, polling/wheel controls, battery display, profile-bank switching, or Bluetooth keyboard lighting is implemented. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
+USB Basilisk V3, Bluetooth Basilisk V3 Pro, and Bluetooth Basilisk V3 X HyperSpeed are distinct profiles. The latter two have no USB control profiles in v1.6. A different connection mode or a similar model name does not inherit another row's controls.
+
 ## Release history and scope
 
 | Release | Added or documented behavior |

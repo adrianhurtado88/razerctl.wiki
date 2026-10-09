@@ -24,7 +24,7 @@ Rust uses edition 2021, `hidapi` 2, `serde`, and `serde_json`, with Cargo.lock p
 
 ## Build and test the release source
 
-Use a Rust toolchain and Xcode command-line tools on macOS:
+Use Rust/Cargo and Xcode command-line tools on macOS. The widget regression script also invokes **Python 3** to assemble its isolated source. The updater suite needs macOS `codesign` for its temporary ad-hoc fixtures, but does not need a Developer ID certificate. Check `cargo --version`, `swiftc --version`, and `python3 --version` before running both suites:
 
 ```sh
 git clone --branch v1.6 --depth 1 https://github.com/adrianhurtado88/razerctl.git
@@ -52,6 +52,19 @@ The widget tests replace the CLI/log destination and inject fake hotkey, mouse, 
 
 Real device behavior, native windows, permission grants, reconnect timing, new USB/Bluetooth profiles, Intel, and older macOS still require manual verification. Preserve that distinction in changes and release notes.
 
+### Choose checks for a change
+
+| Change | Automated checks | Manual evidence to add |
+| --- | --- | --- |
+| USB profile, protocol, DPI/effects, or discovery | `cargo test`; widget suite when metadata/controls change | Exact product/interface/usage, connection type, firmware, accepted reads/writes, reconnects, and separate identical devices where available |
+| Menu-bar controls or temporary privacy | Widget suite | Native panel/keyboard/Accessibility interaction; privacy countdown with panel closed and sleep/session/quit cleanup |
+| Keyboard/mouse assignment behavior | Widget suite | Real permission change/Retry, physical button capture, modifier release/focus changes, recording without firing existing rules |
+| Bluetooth profile/transport | Widget suite's packet/backend regressions | Actual named device/service, stage/axis preservation, acknowledgements/read-back, sleep/disconnect recovery, model limits |
+| Update validation/transaction | Updater suite; widget suite for integration changes | A deliberate update between compatible signed builds, confirmation/backup behavior; keep a known-good copy |
+| Documentation only | Compare examples/claims to the intended tag and validate rendered links | Copyability, navigation, symptom coverage; reuse unchanged-code test evidence with its source revision |
+
+These are evidence categories, not permission to claim an unavailable device was tested. Report unperformed physical checks explicitly.
+
 ## USB transport invariants
 
 Commands use a 90-byte feature report preceded by report ID 0 for hidapi. Fields include transaction ID, class/command IDs, data size, 80 argument bytes, and an XOR checksum over report offsets 2–87 stored at 88.
@@ -72,11 +85,21 @@ Details to preserve:
 
 `inventory` does metadata enumeration without opening/querying settings. `detect` queries exact supported USB paths; unknown products are not opened. GUI inventory changes trigger reads, commands share a serial queue, each device has an exact ID, and scan failures preserve prior inventory with controls disabled. Do not turn absent settings into defaults or claim an effect was read back.
 
-Bluetooth is a separate transport with exact UUID selection, known aliases/vendor-service checks, notifications enabled before requests, correlated complete responses/acknowledgements, and post-write read-back. Preserve DPI table tokens/axes/reserved bytes; V3 Pro supports only default live/projection bank 1 and a shared brightness slider with equal zone reads. A USB profile must never authorize Bluetooth reports. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
+Bluetooth is a separate transport with exact UUID selection, known aliases/vendor-service checks, notifications enabled before requests, correlated complete responses/acknowledgements, and post-write read-back. Preserve DPI table tokens/axes/reserved bytes and fill missing inactive slots from the last visible stage. V3 Pro supports only default live/projection bank 1. Its brightness read requires equal zones and occurs before Static capability enabling, so an unequal-zone failure removes both UI controls. A USB profile must never authorize Bluetooth reports. See [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 Secure input belongs to one root store shared by all keyboard sections. Discovery/device removal must not acquire/release it. Preserve monotonic timeout, background timer/App Nap activity, failure ownership, and sleep/session/quit cleanup. Turning off RazerCtl releases only its request, not another app's system-wide secure input.
 
 ## Adding a device or contributing
+
+The tagged shallow clone above is for reproducing release behavior and leaves Git at a detached tag. For an actual contribution, use a branch in a full clone (or your fork). This example starts a release-focused change from v1.6 in a separate directory:
+
+```sh
+git clone https://github.com/adrianhurtado88/razerctl.git razerctl-dev
+cd razerctl-dev
+git switch -c my-change v1.6
+```
+
+Choose your own branch name. For a change intended for ongoing development, agree the base/target branch with the maintainer and review differences from v1.6. Commit application changes in the source repository and documentation changes in the separate wiki repository; neither requires running the release publisher.
 
 Start with transport-specific evidence for VID/company ID, PID, exact control tuple or Bluetooth service/name, transaction IDs, supported commands, and realistic DPI/effect limits. Document physical verification separately from profile/parser tests. The USB `probe` now uses each profile's exact `matches` predicate, so a new profile also broadens diagnostic firmware probing; review that carefully.
 

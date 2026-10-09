@@ -29,7 +29,14 @@ Native Bluetooth uses exact CoreBluetooth UUIDs. The UI merges native Bluetooth 
 3. Open the panel and choose **Detect**. Wake or reconnect the mouse if needed.
 4. Use controls that became available after successful reads. Discovery does not pair devices or scan nearby unpaired devices.
 
-The native controller retrieves system-connected peripherals exposing Razer's vendor service. A disabled adapter or denied Bluetooth access produces a visible message while USB controls remain usable. Exact known name aliases plus the service identify a profile, so a renamed device can remain unsupported.
+The native controller retrieves system-connected peripherals exposing Razer's vendor service. A disabled adapter or denied Bluetooth access produces a visible message while USB controls remain usable. Profile matching uses the following name aliases after lowercasing, removing a `Razer` word, and normalizing punctuation/whitespace:
+
+| Model | Recognized normalized names |
+| --- | --- |
+| Basilisk V3 X HyperSpeed | `basilisk v3 x hyperspeed`, `bsk v3 x hyperspeed`, `bsk v3 x hs` |
+| Basilisk V3 Pro | `basilisk v3 pro`, `bsk v3 pro` |
+
+A custom name outside these aliases can remain unsupported; the vendor service must also be exposed. A similar product name is not enough.
 
 | Bluetooth profile | Company ID:product ID | DPI range | Implemented controls |
 | --- | --- | --- | --- |
@@ -40,13 +47,15 @@ The native controller retrieves system-connected peripherals exposing Razer's ve
 
 ## Bluetooth read-back and limits
 
-DPI changes first read the existing stage table. The implementation preserves visible stage IDs, X/Y values, and reserved bytes, then selects a matching symmetric preset or edits the active stage. Missing inactive slots in a short reply are filled from the final visible stage. This is not a Bluetooth stage-list editor.
+DPI selection uses an existing matching preset or edits the active stage. It does not provide a full Bluetooth stage-list editor. The GUI sends equal X/Y values; an existing asymmetric DPI read is shown as `X × Y`. Selecting a preset/custom value can therefore replace that stage with symmetric axes. Transport/table preservation details are in [Development](Development).
 
-Basilisk V3 Pro settings require an active-target read confirming the default live/projection bank (`1`). Other banks produce an unsupported-profile message. Its shared brightness slider also requires equal brightness across all three lighting zones; unequal values make that control unavailable. Static color applies across the supported zones.
+Basilisk V3 Pro settings require an active-target read confirming the default live/projection bank (`1`). Other banks produce an unsupported-profile message. The app cannot switch banks; restore the default through a device-supported method, then click Detect.
 
-The controller enables notifications before exchanging requests, serializes operations, correlates response IDs, requires complete responses and write acknowledgements, and times out with an error. Writes are read back; failures and mismatches are displayed. A successful UI action is not assumed solely from sending a packet.
+The shared brightness slider requires equal brightness across its three lighting zones. Unequal values disable **both the slider and Static color** in the v1.6 UI, because the color capability is enabled only after the brightness read succeeds. The disabled slider cannot normalize those values; restore equal zone brightness through a device-supported method and retry Detect. A successful Static change applies one color across the supported zones.
 
-Bluetooth polling rate, wheel modes, battery display, remapping, macros, profile-bank switching, and keyboard lighting are outside v1.6's Bluetooth support. The Rust CLI remains a USB controller. Unknown Bluetooth keyboards and mice may be visible without hardware customization; try a catalogued USB cable or receiver path where available.
+Writes require acknowledgements and are read back; failures and mismatches are displayed. After a timeout or mismatch, wake/reconnect and click Detect to inspect the current state. Color reads validate control availability/results but do not populate the UI's local color picker.
+
+Bluetooth polling rate, wheel modes, battery display, remapping, macros, profile-bank switching, and keyboard lighting are outside v1.6's Bluetooth support. The Rust CLI remains a USB controller. A cable/receiver uses a separate USB product ID and must have its own [catalogued profile](Supported-Devices). v1.6 does not include USB profiles for Basilisk V3 Pro or Basilisk V3 X HyperSpeed; switching their connection does not guarantee RazerCtl controls.
 
 [Home](Home) · [Supported devices](Supported-Devices) · [CLI reference](CLI-Reference) · [Troubleshooting](Troubleshooting)
 

@@ -16,45 +16,50 @@ The USB Basilisk V3 has 13 physical RGB zones, but `zones`/`rainbow` address its
 
 ## In the app
 
-Choose a Lighting effect in the desired device section. **Static** reveals a native color picker. USB mouse **Rainbow** is a fixed 11-zone static preset; **Spectrum** animates. Keyboard **Breath** uses random colors; use the USB CLI for single-color breathing and an explicit Wave direction.
+Choose a Lighting effect in the desired device section. Selecting **Static** immediately applies the current local picker color and reveals its editor; a later color choice sends another change after the debounce. USB mouse **Rainbow** is a fixed 11-zone static preset; **Spectrum** animates. Keyboard **Breath** uses random colors; use the USB CLI for single-color breathing and an explicit Wave direction.
 
-Effects initially show **Choose**. The selected effect and color are local app state, retained independently per exact device across scans, rather than active-effect firmware read-back. Detection never applies an initial effect. The app does not read back a full custom frame.
+Effects initially show **Choose**. Effect/color choices are kept per exact device across scans during this app session, but are not saved across app launches or populated from the device's active effect. Detection never applies an initial effect. The app does not read back a full custom frame. Native Bluetooth reads color to validate control availability/write results; it still does not seed the picker with that color.
 
 Brightness is shown only after a successful read and updated by later reads. Click **Detect** after changing settings through another controller. Bluetooth V3 Pro needs equal brightness across its three lighting zones for the shared slider; see [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
 ## USB CLI examples
 
-Use the alias or binary path in [CLI reference](CLI-Reference). Obtain an exact supported USB `id` with `razerctl detect`, then replace this placeholder:
+Set the bundled binary path for this terminal, then obtain an exact supported USB ID:
 
 ```sh
-DEVICE_ID='paste-the-supported-USB-device-id-from-detect'
+CLI='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
+"$CLI" detect
 ```
 
-With `DEVICE_ID` set to a lighting keyboard:
+Replace the placeholder with a lighting keyboard's full ID before this block:
 
 ```sh
-razerctl effect spectrum --id "$DEVICE_ID"
-razerctl effect static 00FF88 --id "$DEVICE_ID"
-razerctl effect breath-single FF8800 --id "$DEVICE_ID"
-razerctl effect none --id "$DEVICE_ID"
-razerctl brightness 40 --id "$DEVICE_ID"
+DEVICE_ID='paste-your-supported-USB-keyboard-id-here'
+"$CLI" effect spectrum --id "$DEVICE_ID"
+"$CLI" effect static 00FF88 --id "$DEVICE_ID"
+"$CLI" effect breath-single FF8800 --id "$DEVICE_ID"
+"$CLI" effect none --id "$DEVICE_ID"
+"$CLI" brightness 40 --id "$DEVICE_ID"
 ```
 
-With it set to a USB Basilisk V3:
+For a USB Basilisk V3, set its own ID explicitly:
 
 ```sh
-razerctl effect wave right --id "$DEVICE_ID"
-razerctl effect static 0088FF --id "$DEVICE_ID" --led logo
-razerctl effect static FF8800 --id "$DEVICE_ID" --led scroll
-razerctl zones FF0000,FF8800,FFFF00,00FF00,00FFFF,0000FF,8800FF,FF00FF,FFFFFF,FF4444,4444FF --id "$DEVICE_ID"
-razerctl rainbow 11 --id "$DEVICE_ID"
-razerctl brightness 60 --id "$DEVICE_ID"
-razerctl brightness 25 --id "$DEVICE_ID" --led logo
+DEVICE_ID='paste-your-USB-Basilisk-V3-id-here'
+"$CLI" effect wave right --id "$DEVICE_ID"
+"$CLI" effect static 0088FF --id "$DEVICE_ID" --led logo
+"$CLI" effect static FF8800 --id "$DEVICE_ID" --led scroll
+"$CLI" zones FF0000,FF8800,FFFF00,00FF00,00FFFF,0000FF,8800FF,FF00FF,FFFFFF,FF4444,4444FF --id "$DEVICE_ID"
+"$CLI" rainbow 11 --id "$DEVICE_ID"
+"$CLI" brightness 60 --id "$DEVICE_ID"
+"$CLI" brightness 25 --id "$DEVICE_ID" --led logo
 ```
 
 Wave direction defaults to `left`; `right` selects the other direction. Ornata V3 (`028F`/`02A1`) reverses the protocol direction mapping relative to the other profiles. Verify the visual result on newly added hardware rather than assuming orientation from the string alone.
 
 Colors use six hex digits; `0xRRGGBB` and quoted `'#RRGGBB'` also work. A bare `#RRGGBB` becomes a shell comment. Standalone `rainbow` is static, while `effect rainbow` aliases animated Spectrum.
+
+`zones` writes a prefix starting at side-strip zone 0; a shorter list does not define all eleven positions. Use eleven colors for a complete frame. `--led logo`/`scroll` does not redirect `zones` or `rainbow`. These commands cover the side strip, while effect/brightness LED targets control logo or wheel separately.
 
 ## Brightness read and write semantics
 

@@ -12,7 +12,7 @@ Each supported USB control path or native Bluetooth UUID has a separate state st
 
 ## Lighting
 
-A Lighting menu offers the effects in the device's profile. It initially says **Choose** because the current effect cannot be queried. Choosing **Static** reveals a color picker. A 0–100% Brightness slider is shown only after a valid brightness read.
+A Lighting menu offers the effects in the device's profile. It initially says **Choose** because the current effect cannot be queried. Choosing **Static** immediately applies the local picker color and reveals the picker for subsequent changes. A 0–100% Brightness slider is shown only after a valid brightness read. Effect/color selections are session state; they are not saved across launches or populated from firmware color reads.
 
 Pointer dragging updates the display and sends one command on release. Keyboard and accessibility adjustments commit immediately. Static-color changes are debounced for 0.25 seconds; pending changes are cancelled when the selected effect changes or that device disappears. Successful detection reads update brightness, including after external changes followed by Detect.
 
