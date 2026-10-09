@@ -2,7 +2,7 @@
 
 ## USB catalog in v1.6
 
-All USB profiles use Razer vendor ID `1532`, transaction ID `1F`, and an exact USB product/interface/usage-page/usage match. The catalog contains **14 product variants**:
+All USB profiles use Razer vendor ID `1532` and an exact USB product/interface/usage-page/usage match. Their normal transaction ID is `1F`; USB Basilisk V3 Wave is the documented `3F` exception. The catalog contains **14 product variants**:
 
 | Model | Product IDs (hex) | Control interface | Usage page:usage | Profile controls |
 | --- | --- | --- | --- | --- |
