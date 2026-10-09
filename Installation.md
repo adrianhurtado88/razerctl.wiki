@@ -30,7 +30,8 @@ This fresh-install sequence stops on an error and refuses an existing destinatio
   set -eu
   razerctl_app_path='/Applications/RazerCtl.app'
   if [ -e "$razerctl_app_path" ]; then
-    printf '%s\n' 'RazerCtl already exists. Quit it and keep a backup before replacing it.' >&2
+    printf '%s\n' \
+      'RazerCtl already exists. Quit it and keep a backup first.' >&2
     exit 1
   fi
   razerctl_download_dir="$(mktemp -d)"
