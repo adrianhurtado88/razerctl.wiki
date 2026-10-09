@@ -9,7 +9,7 @@ CLI='/Applications/RazerCtl.app/Contents/MacOS/razerctl-core'
 
 For a different installation, change `CLI`. From a source checkout use `CLI="$(pwd)/target/release/razerctl"`. These are shell variables, not persistent installation steps. If the path does not exist, see [Troubleshooting](Troubleshooting#command-not-found-or-controller-missing).
 
-**No arguments** prints usage before HID initialization. There is no implemented `--help`, `--version`, or general `--json` flag. `detect` and `inventory` specifically return JSON. Success returns 0; errors return a nonzero code and print to stderr. Command/effect/flag values are case-sensitive; RGB hex digits accept either case.
+**No arguments** prints usage before HID initialization. There is no implemented `--help`, `--version`, or general `--json` flag. `detect` and `inventory` specifically return JSON. A top-level command result returns 0 on success or a nonzero code with an error on stderr. Per-device failures can still be reported inside a successful result; see [exit status and partial results](#exit-status-and-partial-results). Command/effect/flag values are case-sensitive; RGB hex digits accept either case.
 
 The CLI controls USB, including supported USB receivers. Native Bluetooth controls belong to the menu-bar app; see [Device discovery and Bluetooth](Device-Discovery-and-Bluetooth).
 
@@ -175,6 +175,20 @@ For a settings script, require a single matching exact USB ID, `supported: true`
 USB setter commands validate arguments and complete their request/response exchange, but do not perform a separate post-write verification. The GUI follows its command with discovery; a standalone script must request its own read-back. Check `status --id` for DPI, stages, polling, wheel mode, or brightness after writing. Missing keys mean unconfirmed, even with exit 0. `info` is intended for people: unknown polling/scroll response values are handled less strictly there than in `status`/`detect`.
 
 Current effects/colors/custom frames cannot be verified through USB `status`; inspect the device visually. Per-LED mouse brightness also needs care because normal status reports wheel brightness. Native Bluetooth writes use their own confirmed read-back path in the app.
+
+## Exit status and partial results
+
+Treat the process exit code as one part of the result, not as a device-health check:
+
+| Result | What to check next |
+| --- | --- |
+| `detect` exits 0 | Inspect each entry's `supported`, `error`, requested capability, and setting. Device-open failures are embedded in JSON; missing setting keys can indicate failed reads. |
+| `status` exits 0 | Require the expected keys for the selected device. It can return empty output or `keyboard_error`/`mouse_error` lines. |
+| `probe` or `brightread` exits 0 | Read the diagnostic text for `OPEN FAILED`, `ERR`, or failed queries. These commands collect failures into their output rather than failing the entire command. |
+| An unselected or kind-selected setter exits 0 | Check stderr as well as stdout. Devices that failed to open are skipped, and a successful write to another opened device can still return 0. Prefer an exact `--id`. |
+| A setter exits nonzero during device exchanges | Read back every intended target before retrying. Earlier writes are not rolled back. |
+
+Setter success lines are assembled in memory and printed only after the whole command returns successfully. If a later exchange fails, earlier devices may have changed even though **no success lines** appear on stdout. Keep stdout and stderr separate when parsing results; redirecting `2>&1` into a JSON parser can corrupt otherwise valid JSON.
 
 ## Legacy status output
 
