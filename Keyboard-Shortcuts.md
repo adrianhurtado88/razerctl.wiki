@@ -13,7 +13,7 @@ Assignments are Mac-wide shortcuts while RazerCtl runs. They apply across keyboa
 5. Record the output keys, choose an installed `.app`, or enter a complete `https://` or `http://` URL.
 6. Leave **Enabled** on and choose **Save**.
 
-Use an F key (F1–F20 where available), or a combination containing Command, Control, or Option. Ordinary typing keys alone and Shift-only typing combinations are rejected. F1–F12 may need Fn depending on the Mac's keyboard settings. Esc without modifiers cancels recording.
+For the trigger, use an F key (F1–F20 where available), or a combination containing Command, Control, or Option. Ordinary typing keys alone and Shift-only typing combinations are rejected as triggers. The output can be a single nonmodifier key. F1–F12 may need Fn depending on the Mac's keyboard settings. Esc without modifiers cancels recording.
 
 For example, assign F6 to open an installed app, or Control–Option–S to send another key combination. Use a trigger that macOS and your other applications do not already reserve.
 
@@ -27,9 +27,9 @@ The output shortcut goes to the active application after physical modifiers are 
 
 Select an assignment to edit it and save. Turn off **Enabled** and save to disable one rule; turn on **Pause shortcuts** to suspend all rules. Delete removes the selected assignment. Quitting RazerCtl unregisters its hotkeys.
 
-While keyboard trigger or output keys are recorded, existing keyboard and mouse assignments are suspended. Recording output keys in the mouse editor also suspends keyboard assignments. Pause, recording, edits, and shutdown cancel pending output. Disabled or paused rules remain saved and can be re-enabled.
+While keyboard trigger or output keys are recorded, existing keyboard and mouse assignments are suspended. Recording output keys in the mouse editor also suspends keyboard assignments. Pausing, recording keys, saving or deleting an assignment, and shutdown cancel pending output. Merely changing an unsaved draft is not a cancellation step. Disabled or paused rules remain saved and can be re-enabled. **Pause shortcuts** also persists across relaunches: reopening RazerCtl does not unpause it; turn the toggle off explicitly when ready.
 
-Duplicate enabled triggers are rejected. Sending a shortcut that matches any enabled keyboard assignment's trigger is also rejected to prevent direct and indirect loops. macOS-reserved shortcuts and registration conflicts show an error. If an edit cannot register, the old saved rule is retained and its registration is restored when possible.
+Duplicate enabled triggers are rejected. Sending a shortcut that matches any enabled keyboard assignment's trigger is also rejected to prevent direct and indirect loops. macOS-reserved shortcuts and registration conflicts show an error. When shortcuts are active, an edit that cannot register is rejected and the previous saved rule is kept; its registration is restored when possible. Rules saved while paused are checked for registration conflicts when shortcuts resume. A conflict reported at that point does not roll back the already saved edit.
 
 If the editor says saved shortcuts could not be read, the original stored data is retained and writes are blocked. Keep the data for diagnosis; do not clear all preferences as a first troubleshooting step.
 
