@@ -21,7 +21,7 @@ This verifies signed contents and identity; it replaces the older updater's sign
 
 The transaction then moves the old bundle to a unique neighboring `RazerCtl.previous-<UUID>.app`, installs the candidate, records a pending update marker, and starts the new app process. A synchronous replacement/start error triggers restoration of the old bundle. If recovery itself fails, the error reports the preserved backup path for manual recovery.
 
-The successor checks that the pending marker matches its own installed path and version, and that the backup is a valid neighboring UUID-named path, before deleting the backup and marker. A successful handoff displays an update confirmation. Temporary extraction directories are cleaned up by the installing process.
+The successor checks that the pending marker matches its own installed path and version, and that the backup is a valid neighboring UUID-named path, before attempting to delete the backup and clearing the marker. Backup deletion is best-effort: its error is ignored, the marker is still cleared, and the successor can show an update confirmation while the backup remains. The installing process also attempts temporary extraction-directory cleanup on exit from its update routine.
 
 The updater does **not** supervise later process crashes or perform a hardware-health check. If process creation succeeds but the successor fails before confirmation, a backup can remain without automatic restoration. Keep that backup for manual recovery; see [Troubleshooting](Troubleshooting#update-failures-and-backups).
 
@@ -39,7 +39,7 @@ Updates need network and write access to the installation directory. A source bu
 
 Keyboard rules register selected Carbon hotkeys, not a general keyboard event tap. The mouse monitor receives extra-button down/up/drag events while needed for enabled assignments, capture, or draining consumed clicks. It does not subscribe to left/right clicks, keyboard events, pointer motion, or scrolling.
 
-Version 1.6's temporary Secure Keyboard Entry request is app-wide and lasts up to ten minutes. It is released on sleep, user switching, or quit and is not persisted. System-wide secure input can remain active because another app owns a request. It can disrupt global input tools and does not prevent the receiving app from storing typing. See [Keyboard privacy](Keyboard-Privacy).
+Version 1.6's temporary Secure Keyboard Entry request is app-wide, has a ten-minute shutoff deadline, and is not persisted. RazerCtl attempts release at the deadline and on sleep, user switching, or quit. If macOS rejects release, ownership remains with an error; the expired timer continues retrying, so the deadline is not a guaranteed hard maximum. System-wide secure input can remain active because another app owns a request. It can disrupt global input tools and does not prevent the receiving app from storing typing. See [Keyboard privacy](Keyboard-Privacy).
 
 ## Local data and logging
 
