@@ -11,6 +11,7 @@
 | Bluetooth device absent or profile/zone error | Pairing/access/name mismatch, unsupported bank, unequal brightness | [Check Bluetooth state](#bluetooth-device-does-not-appear-or-a-command-fails) |
 | A lighting/performance control is absent | Model excludes it or a read failed | [Check capability and read-back](#some-controls-are-absent-or-an-effect-is-refused) |
 | Assignment/capture does nothing | Disabled/paused rules, recording, Accessibility, secure input, or an unexposed button | [Check the editor](#assignments-do-not-run-or-recording-is-interrupted) |
+| A script succeeds but a device did not change | Partial results, skipped devices, or missing read-back | [Interpret command results](#a-script-succeeds-but-a-device-did-not-change) |
 | Update rejected or backup remains | Identity/integrity/directory problem or successor did not confirm | [Inspect update recovery](#update-failures-and-backups) |
 
 Start with read-only detection and the displayed error. Use the targeted fixes below before resetting preferences or replacing an installation.
@@ -106,6 +107,12 @@ Mouse recording/assignments always require Accessibility. Use **Allow Accessibil
 Recording keyboard trigger/output keys or mouse output keys suspends both assignment systems. Existing consumed mouse releases are drained and queued actions cancelled so recording does not fire an assignment. Unreadable saved rules are preserved with editing blocked. See [Keyboard shortcuts](Keyboard-Shortcuts) and [Mouse buttons](Mouse-Buttons).
 
 The editors/photos require v1.5 or later; discovery/Bluetooth/temporary privacy require v1.6. Check the embedded version if a feature is missing.
+
+## A script succeeds but a device did not change
+
+Exit 0 does not mean every device was reached. Without an exact `--id`, a settings command can print an open error on stderr, skip that device, and succeed on another one. Use the exact selector from `detect`, keep stderr visible, and request the relevant read-back after the write. `detect` itself can exit 0 with per-device errors in JSON; `status` can exit 0 with missing settings.
+
+Conversely, a failed multi-device write can leave earlier targets changed without printing their buffered success lines. Do not infer that nothing happened from empty stdout, and do not immediately repeat a broad command. Inspect the intended devices individually first. See [CLI exit status and partial results](CLI-Reference#exit-status-and-partial-results).
 
 ## Gather diagnostics
 
