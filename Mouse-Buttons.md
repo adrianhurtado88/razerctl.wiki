@@ -25,7 +25,7 @@ All mouse assignments require Accessibility, including actions that open apps or
 
 ## Pause and recovery
 
-Turn on **Pause assignments** to suspend all mouse rules, or disable one rule and save. Deleting or disabling a rule restores ordinary button behavior. If the rule changes while its click is held, the already-consumed release is drained and the pending action is cancelled. Quitting RazerCtl removes its event handling.
+Turn on **Pause assignments** to suspend all mouse rules, or disable one rule and save. The global pause state persists across relaunches; reopening RazerCtl does not unpause it. Turn the toggle off explicitly when ready. Deleting or disabling a rule restores ordinary button behavior. If the rule changes while its click is held, the already-consumed release is drained and the pending action is cancelled. Quitting RazerCtl removes its event handling.
 
 Duplicate enabled assignments for the same button are rejected. The editor reports permission/monitor failures, invalid rules, and action errors. In v1.6, access is rechecked every half-second while the editor is open. **Retry** tears down the old monitor and rechecks access; after an interrupted button capture it starts recording again. If recovery still fails, quit and reopen RazerCtl as the editor advises. Unreadable saved-rule data is retained and protected against overwriting.
 
