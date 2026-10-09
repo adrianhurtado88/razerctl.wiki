@@ -4,7 +4,7 @@
 
 The app scans at launch and checks HID inventory every three seconds. An inventory change triggers firmware and setting reads on the serial device queue. **Detect**, reopening the panel, and completion of a setting command use the same scan path. Overlapping requests are coalesced. Detection does not write lighting, DPI, or other settings.
 
-An unsuccessful scan retains the previous inventory, disables its controls, and shows an error so you can retry. A successful read enables only the relevant supported controls. Brightness, DPI, stages, polling, and wheel controls require valid reads. USB lighting effects follow the model catalog because the active effect cannot be queried. Native Bluetooth has separate brightness/color read requirements, including the V3 Pro restrictions below; USB effect availability does not describe Bluetooth capability gating.
+If the USB device-list command fails or its JSON cannot be decoded, the previous combined inventory remains visible with controls disabled and a retry error. A Bluetooth-wide failure produces its own message and can remove native Bluetooth rows while successfully discovered USB devices remain usable. A successful read enables only the relevant supported controls. Brightness, DPI, stages, polling, and wheel controls require valid reads. USB lighting effects follow the model catalog because the active effect cannot be queried. Native Bluetooth has separate brightness/color read requirements, including the V3 Pro restrictions below; USB effect availability does not describe Bluetooth capability gating.
 
 ## Detected versus configurable
 
@@ -20,7 +20,7 @@ Every supported USB control path has an opaque `id`, even for two identical mode
 
 For scripts, obtain IDs using `razerctl detect` and pass `--id` to ordinary commands. Treat IDs as opaque and rediscover after reconnects rather than assuming they are permanent serial numbers. `razerctl inventory` returns the same JSON envelope without device setting reads. Both commands enumerate the whole HID inventory; their selectors do not filter it. See [CLI reference](CLI-Reference).
 
-Native Bluetooth uses exact CoreBluetooth UUIDs. The UI merges native Bluetooth results with HID inventory, removes duplicate Bluetooth HID rows for native models, and retains distinct wired connections and multiple native UUIDs. Bluetooth IDs are for the app backend; they are not USB CLI selectors.
+Native Bluetooth uses exact CoreBluetooth UUIDs. The UI merges native Bluetooth results with HID inventory and suppresses Bluetooth HID rows by product ID when a native result for that product exists. That suppression is product-based, not a serial-number match between physical units. Distinct wired connections and multiple native UUIDs remain separate. Bluetooth IDs are for the app backend; they are not USB CLI selectors.
 
 ## Set up supported Bluetooth mice
 
