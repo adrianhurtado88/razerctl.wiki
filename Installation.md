@@ -39,6 +39,9 @@ This fresh-install sequence stops on an error and refuses an existing destinatio
   cd "$razerctl_download_dir"
   curl -fL -o RazerCtl-v1.6.zip \
     https://github.com/adrianhurtado88/razerctl/releases/download/v1.6/RazerCtl-v1.6.zip
+  printf '%s  %s\n' \
+    '56ab209930794c894d2ce1cfa28bc8ebe5ebabdc9b3308fcb9dd7f5066b85129' \
+    'RazerCtl-v1.6.zip' | shasum -a 256 -c -
   ditto -x -k RazerCtl-v1.6.zip .
   test -x RazerCtl.app/Contents/MacOS/RazerCtl
   test -x RazerCtl.app/Contents/MacOS/razerctl-core
@@ -48,7 +51,9 @@ This fresh-install sequence stops on an error and refuses an existing destinatio
 )
 ```
 
-The downloaded ZIP is left in the printed temporary directory for inspection. A failed download, extraction, or move stops before launching another installed copy. See [Troubleshooting](Troubleshooting) for launch, permission, and update failures.
+The SHA-256 check compares the ZIP with the digest published for [v1.6](https://github.com/adrianhurtado88/razerctl/releases/tag/v1.6) and should print `RazerCtl-v1.6.zip: OK`. A mismatch stops before extraction: discard the incomplete or mismatched download and obtain the intended release again rather than skipping the check. This verifies matching published archive bytes, not code-signing validity, notarization, platform compatibility, or physical-device support. The digest and ZIP come from the same project release, so this is not an independent trust check.
+
+The downloaded ZIP is left in the printed temporary directory for inspection. A failed download, checksum, extraction, or move stops before launching another installed copy. See [Troubleshooting](Troubleshooting) for launch, permission, and update failures.
 
 ## Build the v1.6 source
 
