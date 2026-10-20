@@ -12,7 +12,7 @@ HID enumeration includes Razer USB vendor ID `1532` and Bluetooth HID products a
 
 Multiple HID collections for an unknown product are grouped by transport, vendor/product ID, and serial number. Identical unknown devices without serial numbers can appear as one entry. Universal detection is not guaranteed: macOS must expose the relevant HID metadata or Bluetooth service.
 
-Known USB profiles require the exact product, interface, usage page, usage, and USB transport. A recognized PID with an unavailable control collection is shown as an error rather than silently absent. A USB profile never authorizes sending HID control reports to a Bluetooth collection.
+Known USB profiles require the exact product, interface, usage page, usage, and USB transport. When a recognized USB product ID is present but no matching control collection for that product ID is found, discovery adds one unavailable-control error row. This fallback is product-based, not a count of physical units: if one unit of that product exposes a valid control path, another identical unit lacking its control collection may have no separate error row. If fewer identical devices appear than expected, connect each unit alone and choose **Detect**, comparing its exact ID and connection. A listed unit does not prove every attached unit of the same model was discovered. A USB profile never authorizes sending HID control reports to a Bluetooth collection.
 
 ## Multiple devices and exact targeting
 
