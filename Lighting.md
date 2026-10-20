@@ -16,7 +16,7 @@ The USB Basilisk V3 has 13 physical RGB zones, but `zones`/`rainbow` address its
 
 ## In the app
 
-Choose a Lighting effect in the desired device section. Selecting **Static** immediately applies the current local picker color and reveals its editor; a later color choice sends another change after the debounce. USB mouse **Rainbow** is a fixed 11-zone static preset; **Spectrum** animates. Keyboard **Breath** uses random colors; use the USB CLI for single-color breathing and an explicit Wave direction.
+Choose a Lighting effect in the desired device section. Selecting **Static** reveals its editor immediately and schedules the current local picker color after a 0.25-second debounce. Later color choices replace the pending color write; choosing another effect or removing the device cancels a still-pending write. USB mouse **Rainbow** is a fixed 11-zone static preset; **Spectrum** animates. Keyboard **Breath** uses random colors; use the USB CLI for single-color breathing and an explicit Wave direction.
 
 Effects initially show **Choose**. Effect/color choices survive rescans while the same exact device ID remains present. If its entry disappears and later returns, those local choices reset; they are also not saved across app launches or populated from the device's active effect. Detection never applies an initial effect. The app does not read back a full custom frame. Native Bluetooth reads color to validate control availability/write results; it still does not seed the picker with that color.
 
