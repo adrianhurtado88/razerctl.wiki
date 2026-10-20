@@ -35,7 +35,11 @@ RAZERCTL_DEBUG=1 "$CLI" status
 
 ## Options and exact targeting
 
-Flags can appear before or after positional arguments.
+Flags can appear before or after positional arguments. Supply each flag and its value as separate arguments, for example `--id "$DEVICE_ID"`; `--id=value` and other `--name=value` forms are not supported.
+
+**Script carefully:** repeating `--id`, `--dev`/`--device`, or `--led` replaces its earlier value with the last one; it does not add another target. Use each option once. Each invocation runs only its first positional command, and surplus positional arguments can be silently ignored. Do not append another command or an assumed short flag to a setter: use separate invocations and only the arguments listed below. There is no dry-run mode. Inspect the intended device with `status --id` before a write instead of testing a setter's syntax against live hardware.
+
+Even commands that ignore selectors still parse flags first: an unknown option, missing flag value, or invalid `--dev`/`--led` value fails before enumeration.
 
 | Option | Scope |
 | --- | --- |
